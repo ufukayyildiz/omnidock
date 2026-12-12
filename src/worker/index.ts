@@ -17,6 +17,15 @@ export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const runtimeEnv = env as RuntimeEnv;
     const url = new URL(request.url);
+    const isLocal = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+    if (!isLocal && url.protocol !== 'https:') {
+      if (request.method !== 'GET' && request.method !== 'HEAD') {
+        return json({ ok: false, error: { code: 'https_required', message: 'Connect over HTTPS.' } }, { status: 400 });
+      }
+      url.protocol = 'https:';
+      url.port = '';
+      return withSecurityHeaders(Response.redirect(url.toString(), 308));
+    }
     if (url.pathname === '/demo' || url.pathname.startsWith('/demo/')) {
       if (url.pathname.startsWith('/demo/api/')) return withSecurityHeaders(demoApi(request));
       if (url.pathname !== '/demo' && url.pathname !== '/demo/') return withSecurityHeaders(new Response('Demo page not found.', { status: 404 }));
@@ -35,10 +44,6 @@ export default {
     const publicRequest = (websiteHost && url.hostname === websiteHost && !url.pathname.startsWith('/api/') && !url.pathname.startsWith('/assets/') && url.pathname !== '/app' && url.pathname !== '/index.html' && url.pathname !== '/omnidock-mark.svg' && !url.pathname.startsWith('/fonts/')) || url.pathname === '/api/project' || url.pathname === '/welcome' || url.pathname.startsWith('/site/') || url.pathname === '/docs' || url.pathname.startsWith('/docs/') || /^\/(?:sitemap(?:-[a-z-]+)?\.xml|robots\.txt)$/.test(url.pathname);
     if (publicRequest) return website.fetch(request, env);
     const managementHost = runtimeEnv.MANAGEMENT_HOST?.trim();
-    const isLocal =
-      url.hostname === "localhost" ||
-      url.hostname === "127.0.0.1";
-
     if (managementHost && !isLocal && url.hostname !== managementHost) {
       url.hostname = managementHost;
       url.protocol = "https:";

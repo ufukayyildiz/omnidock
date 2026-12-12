@@ -85,6 +85,17 @@ test('workspace mutations require a matching browser origin', async () => {
   assert.equal(app.headers.get('X-Robots-Tag'), 'noindex, nofollow');
 });
 
+test('public workspace navigation upgrades to HTTPS before auth accepts requests', async () => {
+  const entry = await mf.dispatchFetch('http://workspace.example/app', { redirect: 'manual' });
+  assert.equal(entry.status, 308);
+  assert.equal(entry.headers.get('location'), 'https://workspace.example/app');
+  const mutation = await mf.dispatchFetch('http://workspace.example/api/auth/login', { method: 'POST' });
+  assert.equal(mutation.status, 400);
+  assert.equal(mutation.headers.get('set-cookie'), null);
+  const local = await mf.dispatchFetch('http://localhost/api/health');
+  assert.equal(local.status, 200);
+});
+
 test('only the owner manages external mail profiles and each profile uses a mail secret name', async () => {
   const ownerLogin = await call('/api/auth/login', { password: ownerFixturePassword });
   assert.equal(ownerLogin.status, 200);
