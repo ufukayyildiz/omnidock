@@ -1,3 +1,4 @@
+import { WorkspaceSelect as CustomSelect, type SelectOption } from "./WorkspaceSelect";
 import { isDemoMode } from "./workspace-context";
 import { lazy, Suspense } from "react";
 import { ConversionNavigation, conversionTitle, isConversionView, type ConversionView } from "../conversions/client/Navigation";
@@ -123,12 +124,6 @@ type SettingsViewKey = Exclude<ViewKey, "mail" | "buckets">;
 type AuthViewKey = "checking" | "configuration" | "login" | "setup" | "reset-request" | "reset-confirm";
 type ThreadAction = "archive" | "unarchive" | "delete" | "junk" | "not_junk" | "restore";
 type RichEditorValue = { html: string; text: string };
-type SelectOption = {
-  value: string;
-  label: string;
-  description?: string;
-  disabled?: boolean;
-};
 type AppDialogTone = "default" | "danger";
 type AppConfirmOptions = {
   title: string;
@@ -1835,31 +1830,6 @@ function AuthGate({
   );
 }
 
-function CustomSelect({ value, options, onChange, disabled = false, title, className = "" }: {
-  value: string;
-  options: SelectOption[];
-  onChange: (value: string) => void;
-  disabled?: boolean;
-  title?: string;
-  className?: string;
-}) {
-  const id = useId();
-  return (
-    <div className={["custom-select", className].filter(Boolean).join(" ")}>
-      <select id={id} className="custom-select-trigger" value={value}
-        onChange={(event) => onChange(event.target.value)} disabled={disabled || options.length === 0}
-        aria-label={title} title={title}>
-        {options.map((option) => (
-          <option key={option.value} value={option.value} disabled={option.disabled} title={option.description}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-      <ChevronDown size={15} aria-hidden="true" className="custom-select-chevron" />
-    </div>
-  );
-}
-
 function SettingsTitle({
   view,
   activeDomain,
@@ -2006,7 +1976,6 @@ function Sidebar({
   onSettingsOpen: (view: SettingsViewKey) => void;
   onLock: () => void;
 }) {
-  const bucketOptions = bucketOptionsForSelect(buckets);
   const mailboxOptions = combinedMailboxOptions(mailboxes, externalAccounts);
   const settingsViews = new Set<ViewKey>(["rules", "contacts", "signatures", "external", "logs", "index-engine", "other-settings"]);
   const toolsViews = new Set<ViewKey>(["notes"]);
@@ -2014,10 +1983,12 @@ function Sidebar({
   const [toolsOpen, setToolsOpen] = useState(() => toolsViews.has(view));
   const settingsItemCount = 7;
   const [mailOpen, setMailOpen] = useState(view === "mail");
+  const [bucketsOpen, setBucketsOpen] = useState(view === "buckets");
 
   useEffect(() => {
     if (settingsViews.has(view)) setSettingsOpen(true);
     if (toolsViews.has(view)) setToolsOpen(true);
+    if (view === "buckets") setBucketsOpen(true);
   }, [view]);
 
   return (
@@ -2034,6 +2005,7 @@ function Sidebar({
       {mailOpen && <><label className="mailbox-switcher">
         <span>Mailbox</span>
         <CustomSelect
+          aria-label="Mailbox"
           value={selectedMailboxId ?? ""}
           onChange={(value) => onMailboxChange(value || null)}
           disabled={mailboxOptions.length === 0}
@@ -2062,31 +2034,27 @@ function Sidebar({
       </nav>
 
       </>}
-      <div className="sidebar-section bucket-switcher">
-        <div className="section-title">
-          <Server size={14} />
+      <div className="sidebar-section">
+        <button className="section-title section-toggle" type="button" aria-expanded={bucketsOpen}
+          aria-controls="bucket-navigation" onClick={() => setBucketsOpen((current) => !current)}>
+          <Server size={16} />
           <span>Buckets</span>
-          <b>{buckets.length}</b>
-        </div>
-        <div className="sidebar-bucket-controls">
-        <CustomSelect
-          value={selectedBucketId ?? bucketOptions[0]?.value ?? ""}
-          onChange={(value) => {
-            if (value) onBucketOpen(value);
-          }}
-          disabled={bucketOptions.length === 0 || buckets.length === 0}
-          options={bucketOptions}
-          title="Bucket"
-        />
-        <button className="icon-button" type="button" title="Open bucket" aria-label="Open bucket"
-          disabled={buckets.length === 0}
-          onClick={() => {
-            const bucketId = selectedBucketId ?? bucketOptions[0]?.value;
-            if (bucketId) onBucketOpen(bucketId);
-          }}>
-          <FolderGit2 size={16} />
+          {bucketsOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
         </button>
-        </div>
+        <nav id="bucket-navigation" className="nav-group bucket-navigation" aria-label="R2 buckets" hidden={!bucketsOpen}>
+          {buckets.map((bucket) => {
+            const active = view === "buckets" && selectedBucketId === bucket.id;
+            return (
+              <button key={bucket.id} className={active ? "nav-item active" : "nav-item"} type="button"
+                aria-current={active ? "page" : undefined} disabled={!bucket.configured}
+                onClick={() => onBucketOpen(bucket.id)}>
+                <FolderGit2 size={16} />
+                <span title={bucket.name}>{bucket.name}</span>
+              </button>
+            );
+          })}
+          {buckets.length === 0 && <p>No buckets configured</p>}
+        </nav>
       </div>
 
       <ConversionNavigation view={view} onNavigate={onSettingsOpen} />
@@ -4395,7 +4363,7 @@ function BucketsView({
       {uploadState ? <BucketUploadLog state={uploadState} /> : null}
 
       <div className="bucket-pathbar">
-        <button className={!prefix ? "button mini active" : "button mini"} type="button" onClick={() => setPrefix("")}>
+        <button className={!prefix ? "button mini active" : "button mini"} type="button" aria-label="Bucket root" onClick={() => setPrefix("")}>
           /
         </button>
         {prefixParts(prefix).map((part) => (
@@ -4472,6 +4440,7 @@ function BucketsView({
             {displayedObjects.map((object) => (
               <button
                 className={selectedKey === bucketObjectSelectionId(object) ? "bucket-row object active" : "bucket-row object"}
+                aria-pressed={selectedKey === bucketObjectSelectionId(object)}
                 key={bucketObjectSelectionId(object)}
                 type="button"
                 onClick={() => setSelectedKey(bucketObjectSelectionId(object))}

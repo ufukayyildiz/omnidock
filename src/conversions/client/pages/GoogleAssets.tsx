@@ -1,3 +1,4 @@
+import { Select } from "../../../ui/WorkspaceSelect";
 import { useState, type FormEvent } from 'react';
 import { BookOpen, Edit3, KeyRound, Plus, RefreshCw, ScanLine, ShieldCheck, Trash2 } from 'lucide-react';
 import type {
@@ -441,7 +442,7 @@ export function GoogleConnectionForm({
       <form onSubmit={save}>
         <ErrorBox message={error || keys.error || rules.error} />
         <Field label="Web sitesi seç">
-          <select
+          <Select
             value={source}
             required
             disabled={!!connection}
@@ -453,10 +454,10 @@ export function GoogleConnectionForm({
                 {source.name} · {source.website_url}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field label="Anahtar seç" hint="Genel Ayarlar → Google Ads → Anahtarlar altında bir kez kaydedin.">
-          <select
+          <Select
             value={keyId}
             required
             onChange={(event) => {
@@ -470,7 +471,7 @@ export function GoogleConnectionForm({
                 {key.name} · {key.account_id}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         {mappings.map((mapping, index) => (
           <div className="google-mapping" key={index}>
@@ -483,7 +484,7 @@ export function GoogleConnectionForm({
               />
             </Field>
             <Field label="Gönderim yöntemi">
-              <select
+              <Select
                 value={mapping.mode}
                 onChange={(event) =>
                   update(index, { mode: event.target.value as GoogleMapping['mode'], conversion_id: '' })
@@ -491,10 +492,10 @@ export function GoogleConnectionForm({
               >
                 <option value="enhancement">Web · Mevcut tag dönüşümünü güçlendir</option>
                 <option value="leads">Lead · Yeni dönüşümü içe aktar</option>
-              </select>
+              </Select>
             </Field>
             <Field label="Dönüşüm seç">
-              <select
+              <Select
                 required
                 value={mapping.conversion_id}
                 onChange={(event) => update(index, { conversion_id: event.target.value })}
@@ -511,7 +512,7 @@ export function GoogleConnectionForm({
                       {rule.name} · {rule.id}
                     </option>
                   ))}
-              </select>
+              </Select>
             </Field>
             <button
               type="button"

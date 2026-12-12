@@ -1,3 +1,4 @@
+import { Select } from "../../../ui/WorkspaceSelect";
 import { useState, type FormEvent } from 'react';
 import { ArrowRight, Database, Edit3, Globe2, KeyRound, Link2, Plus, ShieldCheck } from 'lucide-react';
 import { providers, type Connection, type Source, type MetaKey, type MetaPixel } from '../../shared/contracts';
@@ -198,7 +199,7 @@ export function Connections({ writable }: { writable: boolean }) {
         description="Dönüşüm verilerinizi doğru reklam hesabına ulaştırın."
         actions={
           writable && (
-            <div className="actions"><select aria-label="Eklenecek platform" value={newProvider} onChange={event => setNewProvider(event.target.value)}><option value="meta">Meta</option><option value="linkedin">LinkedIn</option><option value="google">Google Ads</option></select><button
+            <div className="actions"><Select aria-label="Eklenecek platform" value={newProvider} onChange={event => setNewProvider(event.target.value)}><option value="meta">Meta</option><option value="linkedin">LinkedIn</option><option value="google">Google Ads</option></Select><button
               className="button primary"
               onClick={() => setEditing('new')}
             >
@@ -367,7 +368,7 @@ function ConnectionForm({
       <form onSubmit={save}>
         <ErrorBox message={error || keys.error || pixels.error} />
         <Field label="Web sitesi seç">
-          <select
+          <Select
             name="source_id"
             value={sourceChoice}
             onChange={event => setSourceChoice(event.target.value)}
@@ -380,29 +381,29 @@ function ConnectionForm({
               </option>
             ))}
             <option value="new">+ Web sitesini elle gir</option>
-          </select>
+          </Select>
         </Field>
         {sourceChoice === 'new' && <div className="form-grid">
           <Field label="Site adı"><input name="source_name" required maxLength={100} placeholder="Örn. Example store App" /></Field>
           <Field label="Web sitesi adresi"><input name="website_url" type="url" required placeholder="https://shop.example" /></Field>
         </div>}
         <Field label="Pixel seç" hint="Kayıtlı pikseller: Genel Ayarlar → Meta → Pikseller.">
-          <select required value={pixelChoice} disabled={!!connection || pixels.loading} onChange={e => setPixelChoice(e.target.value)}>
+          <Select required value={pixelChoice} disabled={!!connection || pixels.loading} onChange={e => setPixelChoice(e.target.value)}>
             <option value="">Pixel seçin</option>
             {pixels.data?.map(pixel => <option key={pixel.id} value={pixel.id}>{pixel.name} · {pixel.id}</option>)}
             <option value="new">+ Yeni Pixel’i elle gir ve kaydet</option>
-          </select>
+          </Select>
         </Field>
         {pixelChoice === 'new' && <div className="form-grid">
           <Field label="Pixel adı"><input name="pixel_name" required maxLength={100} placeholder="Örn. Example store Pixel" /></Field>
           <Field label="Pixel / Dataset ID"><input name="dataset_id" required pattern="[0-9]{5,30}" maxLength={30} /></Field>
         </div>}
         <Field label="Anahtar seç" hint="Kayıtlı token’ı tekrar girmeniz gerekmez.">
-          <select required value={keyChoice} disabled={keys.loading} onChange={e => setKeyChoice(e.target.value)}>
+          <Select required value={keyChoice} disabled={keys.loading} onChange={e => setKeyChoice(e.target.value)}>
             <option value="">Anahtar seçin</option>
             {keys.data?.map(key => <option key={key.id} value={key.id} disabled={!key.active}>{key.name}{!key.active ? ' · Duraklatıldı' : ''}</option>)}
             <option value="new">+ Yeni anahtar gir ve kaydet</option>
-          </select>
+          </Select>
         </Field>
         {keyChoice === 'new' && <>
           <Field label="Anahtar adı"><input name="key_name" required maxLength={100} placeholder="Örn. Example store Meta anahtarı" /></Field>

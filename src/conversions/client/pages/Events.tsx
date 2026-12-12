@@ -1,3 +1,4 @@
+import { Select } from "../../../ui/WorkspaceSelect";
 import { useEffect, useState, type FormEvent } from 'react';
 import { Activity, ArrowRight, ChevronLeft, ChevronRight, Clock3, Columns3, RefreshCw, Search } from 'lucide-react';
 import type { Attempt, EventRow, Source } from '../../shared/contracts';
@@ -81,37 +82,37 @@ export default function Events({
             <Search size={17} />
             <input name="q" placeholder="Olay, ziyaret edilen sayfa veya event_id ara…" aria-label="Olay ara" maxLength={100} />
           </div>
-          <select name="source" aria-label="Veri kaynağı">
+          <Select name="source" aria-label="Veri kaynağı">
             <option value="all">Tüm kaynaklar</option>
             {sources.data?.map((source) => (
               <option key={source.id} value={source.id}>
                 {source.name}
               </option>
             ))}
-          </select>
-          <select name="domain" aria-label="Alan adı">
+          </Select>
+          <Select name="domain" aria-label="Alan adı">
             <option value="all">Tüm alan adları</option>
             {domains.data?.map(domain => <option key={domain} value={domain}>{domain}</option>)}
-          </select>
-          <select name="provider" aria-label="Platform">
+          </Select>
+          <Select name="provider" aria-label="Platform">
             <option value="all">Tüm platformlar</option>
             <option value="meta">Meta</option>
             <option value="linkedin">LinkedIn</option>
             <option value="google">Google Ads</option>
-          </select>
-          <select name="status" aria-label="Gönderim durumu" defaultValue={initialStatus}>
+          </Select>
+          <Select name="status" aria-label="Gönderim durumu" defaultValue={initialStatus}>
             <option value="all">Tüm durumlar</option>
             <option value="delivered">Kabul edildi</option>
             <option value="pending">Kuyrukta</option>
             <option value="processing">Gönderiliyor</option>
             <option value="retry">Tekrar bekliyor</option>
             <option value="failed">Başarısız</option>
-          </select>
-          <select name="mode" aria-label="Olay modu">
+          </Select>
+          <Select name="mode" aria-label="Olay modu">
             <option value="all">Tüm modlar</option>
             <option value="test">Test</option>
             <option value="live">Canlı</option>
-          </select>
+          </Select>
           <button className="button" type="submit">
             Filtrele
           </button>

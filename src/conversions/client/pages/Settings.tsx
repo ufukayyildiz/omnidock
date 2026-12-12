@@ -1,3 +1,4 @@
+import { Select } from "../../../ui/WorkspaceSelect";
 import { useState, type FormEvent } from 'react';
 import { Activity, Database, KeyRound, Plus, ShieldCheck, Users } from 'lucide-react';
 import type { Audit, User } from '../../shared/contracts';
@@ -210,10 +211,10 @@ export function UserManagement() {
               <input name="email" type="email" required />
             </Field>
             <Field label="Rol">
-              <select name="role">
+              <Select name="role">
                 <option value="viewer">Görüntüleyici · salt okunur</option>
                 <option value="admin">Yönetici · bağlantı ve olay yönetimi</option>
-              </select>
+              </Select>
             </Field>
             <Field
               label="Başlangıç parolası"

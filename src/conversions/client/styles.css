@@ -1121,10 +1121,6 @@ td small {
 .search-input input {
   padding-left: 35px !important;
 }
-.filters > select {
-  width: auto;
-  max-width: 210px;
-}
 .pagination {
   display: flex;
   align-items: center;
@@ -2095,9 +2091,6 @@ textarea.code-editor {
   }
   .filters {
     gap: 8px;
-  }
-  .filters select {
-    flex: 1;
   }
   .filters .search-input {
     flex-basis: 100%;

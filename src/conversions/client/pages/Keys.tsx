@@ -1,3 +1,4 @@
+import { Select } from "../../../ui/WorkspaceSelect";
 import { useState, type FormEvent } from 'react';
 import { KeyRound, Plus, ShieldCheck, Trash2 } from 'lucide-react';
 import type { ApiKey, Source } from '../../shared/contracts';
@@ -163,7 +164,7 @@ export default function Keys({ writable }: { writable: boolean }) {
               />
             </Field>
             <Field label="Veri kaynağı">
-              <select name="source_id" required>
+              <Select name="source_id" required>
                 {sources.data
                   ?.filter((s) => s.active)
                   .map((s) => (
@@ -171,15 +172,15 @@ export default function Keys({ writable }: { writable: boolean }) {
                       {s.name}
                     </option>
                   ))}
-              </select>
+              </Select>
             </Field>
             <Field label="Geçerlilik süresi">
-              <select name="expires_days" defaultValue="90">
+              <Select name="expires_days" defaultValue="90">
                 <option value="30">30 gün</option>
                 <option value="90">90 gün</option>
                 <option value="180">180 gün</option>
                 <option value="365">365 gün</option>
-              </select>
+              </Select>
             </Field>
             <div className="form-actions">
               <Submit busy={busy}>Anahtarı oluştur</Submit>

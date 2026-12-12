@@ -1,3 +1,4 @@
+import { Select } from "../../../ui/WorkspaceSelect";
 import { useState, type FormEvent } from 'react';
 import { Edit3, KeyRound, Plus, RefreshCw, ScanLine, ShieldCheck, Trash2 } from 'lucide-react';
 import type { Connection, LinkedInConversion, LinkedInKey, LinkedInMapping, Source } from '../../shared/contracts';
@@ -30,9 +31,9 @@ export default function LinkedInAssets({ kind, writable }: { kind: 'keys' | 'con
     <ErrorBox message={error || keys.error || conversions.error} />
     {notice && <div className="notice success" role="status">{notice}</div>}
     {!isKeys && !!keys.data?.length && <section className="panel panel-body">
-      <div className="actions"><select aria-label="Kuralları alınacak LinkedIn anahtarı" value={selected || keys.data[0].id} onChange={event => setSelected(event.target.value)}>
+      <div className="actions"><Select aria-label="Kuralları alınacak LinkedIn anahtarı" value={selected || keys.data[0].id} onChange={event => setSelected(event.target.value)}>
         {keys.data.map(key => <option key={key.id} value={key.id}>{key.name} · {key.account_id}</option>)}
-      </select>{writable && <button className="button" disabled={!!busy} onClick={() => sync(selected || keys.data![0].id)}><RefreshCw size={16} />Kuralları yenile</button>}</div>
+      </Select>{writable && <button className="button" disabled={!!busy} onClick={() => sync(selected || keys.data![0].id)}><RefreshCw size={16} />Kuralları yenile</button>}</div>
     </section>}
     <section className="panel">
       <div className="panel-head"><h2>{isKeys ? 'Kayıtlı anahtarlar' : 'Direct API dönüşüm kuralları'}</h2></div>
@@ -93,18 +94,18 @@ export function LinkedInConnectionForm({ connection, sources, onClose, onSaved }
   }
   return <Modal title={`LinkedIn bağlantısı ${connection ? 'düzenle' : 'ekle'}`} onClose={onClose} wide><form onSubmit={save}>
     <ErrorBox message={error || keys.error || rules.error} />
-    <div className="form-grid"><Field label="Web sitesi seç"><select value={sourceId} onChange={event => setSourceId(event.target.value)} required disabled={!!connection}>
+    <div className="form-grid"><Field label="Web sitesi seç"><Select value={sourceId} onChange={event => setSourceId(event.target.value)} required disabled={!!connection}>
       <option value="">Site seçin</option>{sources.map(source => <option key={source.id} value={source.id}>{source.name} · {source.website_url}</option>)}
-    </select></Field><Field label="LinkedIn anahtarı seç"><select value={keyId} onChange={event => { setKeyId(event.target.value); setMappings(items => items.map(item => ({ ...item, conversion_id: '' }))); }} required>
+    </Select></Field><Field label="LinkedIn anahtarı seç"><Select value={keyId} onChange={event => { setKeyId(event.target.value); setMappings(items => items.map(item => ({ ...item, conversion_id: '' }))); }} required>
       <option value="">Anahtar seçin</option>{keys.data?.map(key => <option key={key.id} value={key.id}>{key.name} · {key.account_id}{key.active ? '' : ' · Duraklatıldı'}</option>)}
-    </select></Field></div>
+    </Select></Field></div>
     <p className="form-note">Siteyi Veri Kaynakları’nda; anahtarı ve Direct API kurallarını Genel Ayarlar → LinkedIn bölümünde kaydedin.</p>
     <datalist id="linkedin-event-names">{['CompleteRegistration', 'Lead', 'Purchase', 'StartTrial', 'PageView', 'ViewContent', 'Contact', 'AppTransition'].map(name => <option key={name} value={name} />)}</datalist>
     {mappings.map((mapping, index) => <div className="linkedin-mapping" key={index}>
       <Field label={`Olay adı ${index + 1}`}><input value={mapping.event_name} onChange={event => update(index, { event_name: event.target.value })} list="linkedin-event-names" pattern="[A-Za-z][A-Za-z0-9_]{0,99}" required /></Field>
-      <Field label={`Dönüşüm kuralı ${index + 1}`}><select value={mapping.conversion_id} onChange={event => update(index, { conversion_id: event.target.value })} required>
+      <Field label={`Dönüşüm kuralı ${index + 1}`}><Select value={mapping.conversion_id} onChange={event => update(index, { conversion_id: event.target.value })} required>
         <option value="">Dönüşüm seçin</option>{availableRules.map(rule => <option key={rule.id} value={rule.id}>{rule.name} · {rule.id}{rule.enabled ? '' : ' · Duraklatıldı'}</option>)}
-      </select></Field><button className="icon-button" type="button" disabled={mappings.length === 1} aria-label={`Eşleştirme ${index + 1} kaldır`} onClick={() => setMappings(items => items.filter((_, n) => n !== index))}><Trash2 size={16} /></button>
+      </Select></Field><button className="icon-button" type="button" disabled={mappings.length === 1} aria-label={`Eşleştirme ${index + 1} kaldır`} onClick={() => setMappings(items => items.filter((_, n) => n !== index))}><Trash2 size={16} /></button>
     </div>)}
     <button className="button small" type="button" disabled={mappings.length >= 50} onClick={() => setMappings(items => [...items, { event_name: '', conversion_id: '' }])}><Plus size={15} />Olay eşleştirmesi ekle</button>
     <label className="checkbox consent"><input type="checkbox" checked={active} onChange={event => setActive(event.target.checked)} /><span>Canlı gönderimi etkinleştir</span></label>

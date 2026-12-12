@@ -1,3 +1,4 @@
+import { Select } from "../../../ui/WorkspaceSelect";
 import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowRight, Code2, FlaskConical, RefreshCw, Send } from 'lucide-react';
 import { batchSchema, type Source, type Connection } from '../../shared/contracts';
@@ -92,7 +93,7 @@ export default function TestEvents({
             <ErrorBox message={error} />
             <div className="form-grid">
               <Field label="Veri kaynağı">
-                <select
+                <Select
                   value={sourceId}
                   onChange={(e) => {
                     setSourceId(e.target.value);
@@ -106,10 +107,10 @@ export default function TestEvents({
                       {s.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </Field>
               <Field label="Örnek olay">
-                <select
+                <Select
                   value={eventName}
                   onChange={(e) => {
                     setEventName(e.target.value);
@@ -128,7 +129,7 @@ export default function TestEvents({
                   ].map((name) => (
                     <option key={name}>{name}</option>
                   ))}
-                </select>
+                </Select>
               </Field>
             </div>
             <div className="editor-head">
