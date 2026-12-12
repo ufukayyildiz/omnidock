@@ -543,7 +543,10 @@ class SmtpClient {
   }
 
   static async open(input: { host: string; port: number; security: SmtpSecurity }): Promise<SmtpClient> {
-    const secureTransport = input.security === "ssl" ? "on" : input.security === "starttls" ? "starttls" : "off";
+    if (input.security !== "ssl" && input.security !== "starttls") {
+      throw new ApiError(400, "external_tls_required", "External SMTP requires SSL or STARTTLS.");
+    }
+    const secureTransport = input.security === "ssl" ? "on" : "starttls";
     const socket = connect(
       { hostname: input.host, port: input.port },
       { secureTransport, allowHalfOpen: false }

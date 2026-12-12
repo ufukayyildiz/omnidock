@@ -941,7 +941,10 @@ class ImapClient {
   }
 
   static async open(input: { host: string; port: number; security: string }): Promise<ImapClient> {
-    const secureTransport = input.security === "ssl" ? "on" : input.security === "starttls" ? "starttls" : "off";
+    if (input.security !== "ssl" && input.security !== "starttls") {
+      throw new ApiError(400, "external_tls_required", "External IMAP requires SSL or STARTTLS.");
+    }
+    const secureTransport = input.security === "ssl" ? "on" : "starttls";
     const socket = connect(
       { hostname: input.host, port: input.port },
       { secureTransport, allowHalfOpen: false }

@@ -95,6 +95,9 @@ test('only the owner manages external mail profiles and each profile uses a mail
   const invalid = await call('/api/external-accounts', { ...fixture, credentialSecretName: 'OTHER_FIXTURE' });
   assert.equal(invalid.status, 400);
   assert.equal((await invalid.json() as { error: { code: string } }).error.code, 'invalid_secret_name');
+  const insecure = await call('/api/external-accounts', { ...fixture, smtpSecurity: 'none', outboundEnabled: true });
+  assert.equal(insecure.status, 400);
+  assert.equal((await insecure.json() as { error: { code: string } }).error.code, 'external_tls_required');
   const saved = await call('/api/external-accounts', fixture);
   assert.equal(saved.status, 201);
   const { account } = await saved.json() as { account: { id: string } };

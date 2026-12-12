@@ -235,8 +235,7 @@ const externalProviderPresets: Record<
 
 const securityOptions: SelectOption[] = [
   { value: "ssl", label: "SSL" },
-  { value: "starttls", label: "STARTTLS" },
-  { value: "none", label: "None" }
+  { value: "starttls", label: "STARTTLS" }
 ];
 
 function initialRefreshIntervalSeconds(): number {

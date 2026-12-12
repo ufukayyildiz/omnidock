@@ -2562,6 +2562,11 @@ function readExternalAccountInput(body: Record<string, unknown>): {
   const authType = enumString(body, "authType", ["app_password", "oauth2", "none"], "app_password");
   const imapSecurity = enumString(body, "imapSecurity", ["ssl", "starttls", "none"], "ssl");
   const smtpSecurity = enumString(body, "smtpSecurity", ["ssl", "starttls", "none"], "starttls");
+  const inboundEnabled = optionalBoolean(body, "inboundEnabled");
+  const outboundEnabled = optionalBoolean(body, "outboundEnabled");
+  if ((inboundEnabled && imapSecurity === "none") || (outboundEnabled && smtpSecurity === "none")) {
+    throw new ApiError(400, "external_tls_required", "Enabled external mail connections require SSL or STARTTLS.");
+  }
   const email = requiredString(body, "email", { max: 320 });
   const credentialSecretNameInput = optionalString(body, "credentialSecretName", { max: 320 });
   const credentialSecretName = authType === "none" ? null : credentialSecretNameInput || email.toLowerCase();
@@ -2581,8 +2586,8 @@ function readExternalAccountInput(body: Record<string, unknown>): {
     smtpHost: optionalString(body, "smtpHost", { max: 253 }),
     smtpPort: optionalPort(body, "smtpPort"),
     smtpSecurity,
-    inboundEnabled: optionalBoolean(body, "inboundEnabled"),
-    outboundEnabled: optionalBoolean(body, "outboundEnabled"),
+    inboundEnabled,
+    outboundEnabled,
     notes: optionalString(body, "notes", { max: 2000 })
   };
 }
