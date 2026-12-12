@@ -436,7 +436,8 @@ export async function deliver(env: AppEnv, eventId: string) {
       : 'failed';
   const delay =
     Math.max(result.retryAfter || 0, Math.min(3600, 30 * 2 ** (row.attempts - 1))) +
-    (crypto.getRandomValues(new Uint8Array(1))[0] % 15);
+    // Spread retries across workers. This offset has no security purpose.
+    Math.floor(Math.random() * 15);
   await env.DB.batch([
     env.DB.prepare(
       `INSERT INTO delivery_attempts(id, event_row_id, attempt, status, http_status, error_code, message, trace_id, duration_ms)
