@@ -1,6 +1,6 @@
 # Repository presentation
 
-Use the repository description: “Self-hosted email, Cloudflare R2 file management, Meta, LinkedIn and Google Ads conversion delivery, and visit analytics in one Cloudflare Worker.”
+Use the repository description: “Self-hosted email, R2 files, conversion delivery and visit analytics in one Cloudflare Worker.”
 
 Website: https://omnidock.org
 
