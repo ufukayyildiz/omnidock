@@ -629,8 +629,8 @@ export default {
       }
 
       const target = new URL(request.url);
-      if (!target.pathname.startsWith('/site/')) target.pathname = '/site' + (['/', '/welcome'].includes(target.pathname) ? '/index.html' : target.pathname);
-      if (!/^\/site\/(?:index\.html|styles\.css|main\.js|favicon\.svg|assets\/[a-zA-Z0-9_.-]+)$/.test(target.pathname)) return text('Not found', 'text/plain; charset=utf-8', { status: 404 });
+      if (!target.pathname.startsWith('/site/')) target.pathname = '/site' + (['/', '/welcome'].includes(target.pathname) ? '/' : target.pathname);
+      if (target.pathname !== '/site/' && !/^\/site\/(?:index\.html|styles\.css|main\.js|favicon\.svg|assets\/[a-zA-Z0-9_.-]+)$/.test(target.pathname)) return text('Not found', 'text/plain; charset=utf-8', { status: 404 });
       return withSecurityHeaders(await env.ASSETS.fetch(new Request(target, request)));
     } catch (error) {
       console.error(

@@ -47,7 +47,7 @@ test('site, docs, XML and app share the Worker; XML headers and index targets ma
   const index=await mf.dispatchFetch('https://www.example/sitemap.xml');assert.equal(index.status,200);assert.equal(index.headers.get('content-type'),'application/xml; charset=utf-8');assert.equal(index.headers.has('content-security-policy'),false);
   const xml=await index.text();assert.match(xml,/<sitemapindex/);assert.match(xml,/sitemap-en.xml/);assert.match(xml,/sitemap-images-en.xml/);
   for(const path of ['/sitemap-en.xml','/sitemap-images-en.xml']){const r=await call(path);assert.equal(r.status,200);assert.match(await r.text(),/<urlset/);assert.equal(r.headers.has('content-security-policy'),false);}
-  const page=await mf.dispatchFetch('https://www.example/');assert.equal(page.status,200);assert.match(await page.text(),/\/site\/index.html/);assert.ok(page.headers.has('content-security-policy'));
+  const page=await mf.dispatchFetch('https://www.example/');assert.equal(page.status,200);assert.match(await page.text(),/\/site\//);assert.ok(page.headers.has('content-security-policy'));
   const app=await mf.dispatchFetch('https://www.example/app');assert.equal(app.status,200);assert.match(await app.text(),/\/app/);
   assert.equal((await call('/docs/conversions/')).status,200);
   const old=await mf.dispatchFetch(origin+'/sitemap-index.xml',{redirect:'manual'});assert.equal(old.status,308);assert.match(old.headers.get('location')!,/\/sitemap.xml$/);
