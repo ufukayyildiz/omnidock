@@ -2865,7 +2865,7 @@ function ExternalAccountsView({
   const [draft, setDraft] = useState<ExternalAccountInput>(() => createExternalDraft("gmail"));
   const [busy, setBusy] = useState(false);
   const dialog = useAppDialog();
-  const credentialSecretName = externalCredentialSecretName(draft.email);
+  const credentialSecretName = draft.credentialSecretName?.trim() || externalCredentialSecretName(draft.email);
 
   useEffect(() => {
     if (selectedId && !accounts.some((account) => account.id === selectedId)) {
@@ -2905,7 +2905,11 @@ function ExternalAccountsView({
   }
 
   function changeEmail(email: string) {
-    setDraft((current) => ({ ...current, email }));
+    setDraft((current) => ({
+      ...current,
+      email,
+      credentialSecretName: current.credentialSecretName?.startsWith("OMNIDOCK_MAIL_") ? current.credentialSecretName : ""
+    }));
   }
 
   async function saveAccount(event: FormEvent<HTMLFormElement>) {
@@ -3048,6 +3052,12 @@ function ExternalAccountsView({
                   ]}
                 />
               </label>
+              {draft.authType !== "none" && <label>
+                Worker secret name
+                <input value={draft.credentialSecretName ?? ""}
+                  onChange={(event) => updateDraft({ credentialSecretName: event.target.value })}
+                  placeholder={externalCredentialSecretName(draft.email) || "OMNIDOCK_MAIL_SUPPORT"} />
+              </label>}
             </div>
 
             <div className="external-toggle-row">
@@ -4579,8 +4589,10 @@ function BucketObjectPreview({
       setState({ loading: true, downloading: false, error: null, kind: "download", url: null, text: null, blob: null });
       try {
         const blob = await api.downloadBucketObject(bucket.id, object.key);
-        objectUrl = URL.createObjectURL(blob);
-        const kind = detectObjectPreviewKind(object.name, object.contentType || blob.type, blob);
+        const kind = await detectObjectPreviewKind(object.name, object.contentType || blob.type, blob);
+        if (!active) return;
+        const previewBlob = kind === "pdf" ? blob.slice(0, blob.size, "application/pdf") : blob;
+        if (kind === "image" || kind === "pdf") objectUrl = URL.createObjectURL(previewBlob);
         const text = kind === "text" ? await blob.text() : null;
         if (active) {
           setState({ loading: false, downloading: false, error: null, kind, url: objectUrl, text, blob });
@@ -5652,8 +5664,10 @@ function AttachmentPreviewDialog({
 
       try {
         const blob = await api.downloadAttachment(attachment.id);
-        objectUrl = URL.createObjectURL(blob);
-        const kind = detectAttachmentPreviewKind(attachment, blob);
+        const kind = await detectObjectPreviewKind(attachment.filename, attachment.content_type || blob.type, blob);
+        if (!active) return;
+        const previewBlob = kind === "pdf" ? blob.slice(0, blob.size, "application/pdf") : blob;
+        if (kind === "image" || kind === "pdf") objectUrl = URL.createObjectURL(previewBlob);
         const text = kind === "text" ? await blob.text() : null;
 
         if (active) {
@@ -6138,17 +6152,16 @@ function saveBlob(blob: Blob, filename: string): void {
   URL.revokeObjectURL(url);
 }
 
-function detectAttachmentPreviewKind(attachment: AttachmentRow, blob: Blob): AttachmentPreviewKind {
-  return detectObjectPreviewKind(attachment.filename, attachment.content_type || blob.type, blob);
-}
-
-function detectObjectPreviewKind(filenameInput: string, contentTypeInput: string, blob: Blob): AttachmentPreviewKind {
+async function detectObjectPreviewKind(filenameInput: string, contentTypeInput: string, blob: Blob): Promise<AttachmentPreviewKind> {
   const filename = filenameInput.toLowerCase();
   const contentType = (contentTypeInput || blob.type || "").toLowerCase();
   const textExtensions = [".txt", ".md", ".csv", ".json", ".log", ".xml", ".html", ".css", ".js", ".ts", ".tsx", ".yml", ".yaml"];
 
   if (contentType.startsWith("image/")) return "image";
-  if (contentType === "application/pdf" || filename.endsWith(".pdf")) return "pdf";
+  if (contentType === "application/pdf" || filename.endsWith(".pdf")) {
+    const header = await blob.slice(0, 8).text();
+    return /^%PDF-[12]\.\d/.test(header) ? "pdf" : "download";
+  }
   if (isOfficePreviewCandidate(filename, contentType)) return "office";
   if (blob.size <= 2 * 1024 * 1024 && (contentType.startsWith("text/") || textExtensions.some((ext) => filename.endsWith(ext)))) {
     return "text";

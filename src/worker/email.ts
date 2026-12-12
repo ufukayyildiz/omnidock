@@ -1,3 +1,4 @@
+import { externalCredential } from "./mail-credentials";
 import { connect } from "cloudflare:sockets";
 import PostalMime from "postal-mime";
 import {
@@ -831,15 +832,6 @@ function describeSmtpCommand(command: string): string {
 
 function sanitizeSmtpStatus(value: string): string {
   return value.replace(/^\d{3}[ -]?/, "").slice(0, 220) || "SMTP command failed";
-}
-
-function externalCredential(env: RuntimeEnv, account: ExternalAccountRow): string {
-  const secretName = (account.credential_secret_name || account.email).trim();
-  const value = (env as unknown as Record<string, unknown>)[secretName];
-  if (typeof value !== "string" || !value.trim()) {
-    throw new ApiError(409, "external_secret_missing", `Add a Worker secret named ${secretName} with this account's app password.`);
-  }
-  return value.trim();
 }
 
 function addressListFromParsed(value: unknown, fallback: string): string[] {

@@ -42,12 +42,12 @@ Never commit these values:
 - Personal email addresses or custom management domains
 - `.dev.vars`
 
-OmniDock stores external email credentials as Cloudflare Worker secrets. D1 stores the credential secret name, not the credential value.
+OmniDock stores external email credentials as Cloudflare Worker secrets. D1 stores the credential secret name, not the credential value. Only the owner can change these profiles. Each reference must match the mailbox address or use the `OMNIDOCK_MAIL_` prefix.
 
 ## Security Model
 
 - Admin authentication uses a D1-stored salted PBKDF2 password hash.
-- Reset tokens are hashed, expire after 30 minutes, and can be redeemed once. A successful reset revokes existing owner sessions. Reset email requests have a cooldown.
+- Reset tokens are hashed, expire after 30 minutes, and can be redeemed once. A successful reset revokes existing owner sessions. A pending recovery link stays valid until it expires or is redeemed.
 - Cloudflare automation uses a Worker secret named `CLOUDFLARE_API_TOKEN`.
 - Email sending is limited to enabled OmniDock mailbox addresses on verified sending domains or explicitly configured external SMTP accounts.
 - R2 objects are served only through authenticated API routes.

@@ -1,3 +1,4 @@
+import { assertMailCredentialName } from "./mail-credentials";
 import { authRoute as teamAuthRoute, getSession as getTeamSession } from "../conversions/worker/auth";
 import { conversionEnv } from "../conversions/worker/workspace";
 import {
@@ -92,6 +93,7 @@ export async function handleApi(
   env: RuntimeEnv,
   ctx: ExecutionContext
 ): Promise<Response> {
+  let authenticated = false;
   try {
     const url = new URL(request.url);
 
@@ -217,7 +219,12 @@ export async function handleApi(
     }
 
     requireD1Binding(env);
-    await requireAdmin(request, env);
+    const role = await requireAdmin(request, env);
+    authenticated = true;
+    if (role !== "owner" && !["GET", "HEAD"].includes(request.method) &&
+      /^\/api\/external-accounts(?:\/[^/]+)?$/.test(url.pathname)) {
+      throw new ApiError(403, "owner_required", "Only the workspace owner can change external mail accounts.");
+    }
 
     if (url.pathname === "/api/bootstrap") {
       if (request.method !== "GET") return methodNotAllowed();
@@ -611,7 +618,7 @@ export async function handleApi(
       const headers = new Headers();
       headers.set("content-type", attachment.content_type);
       headers.set("content-disposition", `attachment; filename="${safeHeaderFilename(attachment.filename)}"`);
-      headers.set("cache-control", "private, max-age=60");
+      headers.set("cache-control", "private, no-store");
       if (object.size) {
         headers.set("content-length", String(object.size));
       }
@@ -750,7 +757,7 @@ export async function handleApi(
         object.writeHttpMetadata(headers);
         headers.set("content-type", headers.get("content-type") || "application/octet-stream");
         headers.set("content-disposition", `attachment; filename="${safeHeaderFilename(filenameFromR2Key(key))}"`);
-        headers.set("cache-control", "private, max-age=60");
+        headers.set("cache-control", "private, no-store");
         headers.set("etag", object.httpEtag);
         if (object.size) {
           headers.set("content-length", String(object.size));
@@ -814,7 +821,9 @@ export async function handleApi(
       const key = readR2Key(url);
 
       if (request.method === "GET") {
-        return json({ ok: true, index: await getBucketObjectTextIndex(env, bucket.info, key) });
+        const index = await getBucketObjectTextIndex(env, bucket.info, key);
+        const object = index ? await bucket.bucket.head(key) : null;
+        return json({ ok: true, index: object && object.httpEtag === index?.object_etag ? index : null });
       }
 
       if (request.method === "PUT") {
@@ -895,7 +904,7 @@ export async function handleApi(
       { status: 404 }
     );
   } catch (error) {
-    ctx.waitUntil(recordApiFailure(env, request, error));
+    if (authenticated) ctx.waitUntil(recordApiFailure(env, request, error));
     return errorResponse(error);
   }
 }
@@ -1467,6 +1476,11 @@ async function searchBucketObjects(env: RuntimeEnv, url: URL) {
         }
         const id = `${indexed.bucketId}:${indexed.key}`;
         if (resultKeys.has(id)) continue;
+        const bucket = bucketBindings.find((candidate) => candidate.info.id === indexed.bucketId);
+        if (!bucket) continue;
+        const current = await withBucketSearchTimeout(bucket.bucket.head(indexed.key),
+          bucketSearchRemainingMs(deadlineMs), "indexed object metadata");
+        if (!current || current.httpEtag !== indexed.etag) continue;
         results.push(indexed);
         resultKeys.add(id);
         if (results.length >= MAX_BUCKET_SEARCH_RESULTS) {
@@ -2552,13 +2566,7 @@ function readExternalAccountInput(body: Record<string, unknown>): {
   const credentialSecretNameInput = optionalString(body, "credentialSecretName", { max: 320 });
   const credentialSecretName = authType === "none" ? null : credentialSecretNameInput || email.toLowerCase();
 
-  if (credentialSecretName && !isCredentialSecretReference(credentialSecretName)) {
-    throw new ApiError(
-      400,
-      "invalid_secret_name",
-      "Enter an email address or a Worker secret name. Do not paste the email password itself."
-    );
-  }
+  if (credentialSecretName) assertMailCredentialName(credentialSecretName, email);
 
   return {
     provider,
@@ -2577,10 +2585,6 @@ function readExternalAccountInput(body: Record<string, unknown>): {
     outboundEnabled: optionalBoolean(body, "outboundEnabled"),
     notes: optionalString(body, "notes", { max: 2000 })
   };
-}
-
-function isCredentialSecretReference(value: string): boolean {
-  return /^[A-Z_][A-Z0-9_]*$/i.test(value) || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
 function optionalIntegerParam(

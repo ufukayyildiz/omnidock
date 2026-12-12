@@ -250,6 +250,7 @@ node tools/deploy-preserving-bindings.mjs</code></pre>
     content: `
       <h2>Provider profiles</h2>
       <p>External accounts let OmniDock document and sync Gmail, Outlook, Yahoo, iCloud, or custom IMAP/SMTP mailboxes. Each profile stores provider, email, display name, inbound/outbound state, host, port, security mode, notes, secret reference, last checked time, last error, and sync status.</p>
+      <p>The workspace owner manages these profiles. Use the lowercase mailbox address or a dedicated <code>OMNIDOCK_MAIL_</code> Worker secret. If a legacy profile has another secret name, move the credential into a dedicated mailbox secret and update that profile.</p>
       <h2>Gmail settings</h2>
       <p>Do not use a normal Google password. Gmail requires App Password or a supported OAuth secret approach. Two-Step Verification must be enabled before creating an App Password.</p>
       <table>

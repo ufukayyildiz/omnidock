@@ -8,7 +8,6 @@ const encoder = new TextEncoder();
 const PASSWORD_ITERATIONS = 100_000;
 const RESET_TOKEN_BYTES = 32;
 const RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
-const RESET_REQUEST_COOLDOWN_MS = 60 * 1000;
 const SESSION_TOKEN_BYTES = 32;
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 const SESSION_COOKIE_NAME = "omnidock_session";
@@ -42,7 +41,7 @@ export type SetupStatus = {
   resetAvailable: boolean;
 };
 
-export async function requireAdmin(request: Request, env: RuntimeEnv): Promise<void> {
+export async function requireAdmin(request: Request, env: RuntimeEnv): Promise<"owner" | "admin" | "viewer"> {
   await ensureDatabaseSchema(env);
 
   const member = await getTeamSession(request, env);
@@ -54,7 +53,7 @@ export async function requireAdmin(request: Request, env: RuntimeEnv): Promise<v
     const origin = request.headers.get('origin');
     if ((!['GET', 'HEAD', 'OPTIONS'].includes(request.method) && origin && origin !== new URL(request.url).origin) || request.headers.get('sec-fetch-site') === 'cross-site')
       throw new ApiError(403, 'invalid_origin', 'Same-origin requests required.');
-    return;
+    return member.role;
   }
 
   const provided = extractPassword(request);
@@ -63,22 +62,24 @@ export async function requireAdmin(request: Request, env: RuntimeEnv): Promise<v
   const sessionToken = extractSessionToken(request);
   if (record && sessionToken) {
     if (await verifyAdminSession(env, sessionToken)) {
-      return;
+      return "owner";
     }
     throw new ApiError(401, "session_expired", "Session expired. Log in again.");
   }
 
+  if (!provided) throw new ApiError(401, "unauthorized", "Invalid password");
   if (!record) {
     await bootstrapPassword(env, provided, request);
-    return;
+    return "owner";
   }
 
   await enforceAuthRateLimit(env, request);
-  if (!provided || !(await verifyPassword(provided, record))) {
+  if (!(await verifyPassword(provided, record))) {
     await recordFailedAuthAttempt(env, request);
     throw new ApiError(401, "unauthorized", "Invalid password");
   }
   await clearAuthAttempt(env, request);
+  return "owner";
 }
 
 export async function getSetupStatus(env: RuntimeEnv): Promise<SetupStatus> {
@@ -198,12 +199,14 @@ export async function createAdminSession(env: RuntimeEnv, request: Request, pass
   const token = randomToken(SESSION_TOKEN_BYTES);
   const tokenHash = await sha256Base64(token);
   const expiresAt = new Date(Date.now() + SESSION_TTL_MS).toISOString();
-  await env.DB.prepare(
+  const inserted = await env.DB.prepare(
     `INSERT INTO admin_sessions (token_hash, expires_at, created_at, last_seen_at)
-     VALUES (?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`
+     SELECT ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP FROM admin_auth
+     WHERE id = 'primary' AND password_hash = ?`
   )
-    .bind(tokenHash, expiresAt)
+    .bind(tokenHash, expiresAt, record.password_hash)
     .run();
+  if (inserted.meta.changes !== 1) throw new ApiError(401, "unauthorized", "Invalid password");
 
   return token;
 }
@@ -241,7 +244,7 @@ export async function requestAdminPasswordReset(
   const tokenHash = await sha256Base64(token);
   const now = Date.now();
   const expiresAt = new Date(now + RESET_TOKEN_TTL_MS).toISOString();
-  const cooldownUntil = new Date(now + RESET_TOKEN_TTL_MS - RESET_REQUEST_COOLDOWN_MS).toISOString();
+
   const resetUrl = new URL("/reset", resetOrigin);
   resetUrl.searchParams.set("token", token);
 
@@ -250,12 +253,17 @@ export async function requestAdminPasswordReset(
      SET reset_token_hash = ?, reset_expires_at = ?, updated_at = CURRENT_TIMESTAMP
      WHERE id = 'primary' AND admin_email = ?
        AND (reset_expires_at IS NULL OR reset_expires_at <= ?)`
-  ).bind(tokenHash, expiresAt, normalizedEmail, cooldownUntil).run();
+  ).bind(tokenHash, expiresAt, normalizedEmail, new Date(now).toISOString()).run();
   if (result.meta.changes !== 1) return;
 
-  await sendPasswordResetEmail(env, record, resetUrl.toString()).catch((error) => {
-    console.error("Failed to send password reset email", error);
-  });
+  try {
+    await sendPasswordResetEmail(env, record, resetUrl.toString());
+  } catch {
+    await env.DB.prepare(
+      "UPDATE admin_auth SET reset_token_hash = NULL, reset_expires_at = ? WHERE id = 'primary' AND reset_token_hash = ?"
+    ).bind(new Date(Date.now() + 60_000).toISOString(), tokenHash).run();
+    console.error("Failed to send password reset email");
+  }
 }
 
 export async function confirmAdminPasswordReset(

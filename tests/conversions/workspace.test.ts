@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { build } from 'esbuild';
 import { Miniflare, convertV4MiniflareOptions, Response as MFResponse, Log, LogLevel } from 'miniflare';
-let mf: Miniflare, cookie = '', csrf = '';
+let mf: Miniflare, cookie = '', csrf = '', ownerFixturePassword = 'local-owner-password-2026';
 const origin = 'https://workspace.example';
 async function call(path: string, body?: unknown, method = body === undefined ? 'GET' : 'POST', headers: Record<string,string> = {}) {
   return mf.dispatchFetch(origin + path, { method, headers: { Cookie: cookie, 'X-CSRF-Token': csrf, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...headers }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
@@ -72,8 +72,8 @@ test('owner password recovery consumes the token once and revokes the previous s
   assert.equal((await call('/api/bootstrap')).status, 401);
 
   cookie = '';
-  const password = passwords[responses.findIndex(response => response.ok)];
-  assert.equal((await call('/api/auth/login', { password })).status, 200);
+  ownerFixturePassword = passwords[responses.findIndex(response => response.ok)];
+  assert.equal((await call('/api/auth/login', { password: ownerFixturePassword })).status, 200);
 });
 
 test('workspace mutations require a matching browser origin', async () => {
@@ -83,4 +83,44 @@ test('workspace mutations require a matching browser origin', async () => {
   assert.equal((await status.json() as { error: { code: string } }).error.code, 'invalid_origin');
   const app = await mf.dispatchFetch('https://www.example/app');
   assert.equal(app.headers.get('X-Robots-Tag'), 'noindex, nofollow');
+});
+
+test('only the owner manages external mail profiles and each profile uses a mail secret name', async () => {
+  const ownerLogin = await call('/api/auth/login', { password: ownerFixturePassword });
+  assert.equal(ownerLogin.status, 200);
+  cookie = ownerLogin.headers.get('set-cookie')!.split(';')[0];
+  const session = await (await call('/api/conversions/auth/session')).json() as { csrf: string };
+  csrf = session.csrf;
+  const fixture = { provider: 'custom', email: 'mail-fixture@example.net', credentialSecretName: 'OMNIDOCK_MAIL_FIXTURE' };
+  const invalid = await call('/api/external-accounts', { ...fixture, credentialSecretName: 'OTHER_FIXTURE' });
+  assert.equal(invalid.status, 400);
+  assert.equal((await invalid.json() as { error: { code: string } }).error.code, 'invalid_secret_name');
+  const saved = await call('/api/external-accounts', fixture);
+  assert.equal(saved.status, 201);
+  const { account } = await saved.json() as { account: { id: string } };
+  assert.equal((await call('/api/conversions/admin/users', {
+    email: 'admin-fixture@example.net', name: 'Mail Fixture Admin', password: 'fixture-admin-password', role: 'admin'
+  })).status, 201);
+  const memberLogin = await call('/api/auth/login', { email: 'admin-fixture@example.net', password: 'fixture-admin-password' });
+  assert.equal(memberLogin.status, 200);
+  cookie = memberLogin.headers.get('set-cookie')!.split(';')[0];
+  assert.equal((await call('/api/external-accounts')).status, 200);
+  assert.equal((await call('/api/external-accounts', fixture)).status, 403);
+  assert.equal((await call('/api/external-accounts/' + account.id, fixture, 'PUT')).status, 403);
+  assert.equal((await call('/api/external-accounts/' + account.id, undefined, 'DELETE')).status, 403);
+  cookie = ownerLogin.headers.get('set-cookie')!.split(';')[0];
+});
+
+test('R2 indexes only expose text from the current object version', async () => {
+  const bucket = await mf.getR2Bucket('MAIL_BUCKET');
+  const key = 'documents/fixture.txt';
+  const indexPath = '/api/buckets/mail/object-text?key=' + encodeURIComponent(key);
+  await bucket.put(key, 'Original fixture document');
+  assert.equal((await call(indexPath, { text: 'Original fixture document' }, 'PUT')).status, 200);
+  const original = await (await call(indexPath)).json() as { index: { text: string } | null };
+  assert.equal(original.index?.text, 'Original fixture document');
+
+  await bucket.put(key, 'Replacement fixture document');
+  const current = await (await call(indexPath)).json() as { index: unknown };
+  assert.equal(current.index, null);
 });

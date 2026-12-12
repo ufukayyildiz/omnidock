@@ -1,3 +1,4 @@
+import { externalCredential } from "./mail-credentials";
 import { connect } from "cloudflare:sockets";
 import PostalMime from "postal-mime";
 import {
@@ -1180,15 +1181,6 @@ function describeImapCommand(command: string): string {
   if (upper.startsWith("UID STORE")) return "IMAP message delete";
   if (upper.startsWith("EXPUNGE")) return "IMAP expunge";
   return "IMAP command";
-}
-
-function externalCredential(env: RuntimeEnv, account: ExternalAccountRow): string {
-  const secretName = (account.credential_secret_name || account.email).trim();
-  const value = (env as unknown as Record<string, unknown>)[secretName];
-  if (typeof value !== "string" || !value.trim()) {
-    throw new ApiError(409, "external_secret_missing", `Add a Worker secret named ${secretName} with this account's app password.`);
-  }
-  return value.trim();
 }
 
 function externalSyncFolders(provider: string, discovered: ImapFolder[] = []): string[] {
