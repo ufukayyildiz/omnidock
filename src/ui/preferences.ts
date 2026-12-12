@@ -1,8 +1,12 @@
+function preferenceKey(key: string): string {
+  return typeof location !== 'undefined' && /^\/demo(?:\/|$)/.test(location.pathname) ? 'demo.' + key : key;
+}
+
 export const DEFAULT_REFRESH_INTERVAL_SECONDS = 10;
 
 export function readPreference(key: string): string | null {
   try {
-    return localStorage.getItem(key);
+    return localStorage.getItem(preferenceKey(key));
   } catch {
     return null;
   }
@@ -10,8 +14,8 @@ export function readPreference(key: string): string | null {
 
 export function writePreference(key: string, value: string | null): void {
   try {
-    if (value === null) localStorage.removeItem(key);
-    else localStorage.setItem(key, value);
+    if (value === null) localStorage.removeItem(preferenceKey(key));
+    else localStorage.setItem(preferenceKey(key), value);
   } catch {
     // Preferences stay in React state when browser storage is unavailable.
   }

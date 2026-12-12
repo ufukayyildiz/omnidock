@@ -1,3 +1,4 @@
+import { isDemoMode } from "./workspace-context";
 import { lazy, Suspense } from "react";
 import { ConversionNavigation, conversionTitle, isConversionView, type ConversionView } from "../conversions/client/Navigation";
 const ConversionWorkspace = lazy(() => import("../conversions/client/Workspace"));
@@ -489,6 +490,7 @@ function AppContent() {
     const hasMailboxScopes = mailboxScopes.length > 0;
     const defaultDomain = data.domains.find((domain) => domain.is_default === 1) ?? null;
     setBootstrap(data);
+    if (isDemoMode) setSyncLog("Demo · read-only");
     setThreads(hasMailboxScopes ? [] : data.threads);
     setThreadTotal(hasMailboxScopes ? 0 : data.threads.length);
     setThreadHasMore(false);
@@ -627,7 +629,7 @@ function AppContent() {
       try {
         const data = await api.thread(threadId);
         setThread(data);
-        await api.patchThread(threadId, "read");
+        if (!isDemoMode) await api.patchThread(threadId, "read");
       } catch (error) {
         setNotice(readError(error));
       }
@@ -682,7 +684,7 @@ function AppContent() {
   }, [api, bootstrap, loadBootstrap, loadThreads]);
 
   useEffect(() => {
-    if (!api || !bootstrap || view !== "mail" || !selectedExternalAccount) return;
+    if (isDemoMode || !api || !bootstrap || view !== "mail" || !selectedExternalAccount) return;
     if (selectedExternalAccount.inbound_enabled !== 1 || selectedExternalAccount.last_checked_at) return;
     if (externalSyncingIds.current.has(selectedExternalAccount.id)) return;
 
@@ -835,6 +837,7 @@ function AppContent() {
   }
 
   function lock() {
+    if (isDemoMode) { window.location.assign("/"); return; }
     void logout().catch(() => undefined);
     sessionCheckRef.current = true;
     setAuthenticated(false);
@@ -2158,7 +2161,7 @@ function Sidebar({
       </div>
 
       <button className="button ghost wide lock-button" type="button" onClick={onLock}>
-        Lock
+        {isDemoMode ? "Exit demo" : "Lock"}
       </button>
     </aside>
   );

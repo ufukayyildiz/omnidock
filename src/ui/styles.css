@@ -5658,3 +5658,12 @@ button, input, select, textarea { font-family: inherit; }
 :root { color-scheme:light; --muted-soft:#647169; --primary-hover:#00584f; --accent-contrast:#fff; --soft:#f3f5ee; --brand-line:#006f65; --brand-soft:#e4f1e9; --focus-ring:rgba(0,111,101,.22); }
 
 .app-shell .topbar .button.primary { background:#006f65; border-color:#00584f; color:#fff; }
+
+.demo-root { display:flex; flex-direction:column; height:100vh; height:100dvh; min-height:0; }
+.demo-root .app-shell { flex:1; min-height:0; height:auto; }
+.demo-banner { display:flex; flex-shrink:0; align-items:center; justify-content:space-between; gap:12px; padding:12px 24px; background:#006f65; color:white; font:12px/1.5 var(--font-sans); border-bottom:1px solid #00584f; }
+.demo-banner > div { display:flex; align-items:center; gap:18px; }
+.demo-banner strong { font:700 11px var(--font-mono); letter-spacing:1px; white-space:nowrap; }
+.demo-banner a { color:white; font-weight:600; white-space:nowrap; }
+@media(max-width:640px) { .demo-banner { padding:10px 12px; align-items:flex-start; } .demo-banner > div { display:grid;gap:3px; } .demo-banner span { max-width:240px; font-size:11px; } }
+.demo-root .thread-row.active, .demo-root .thread-row.active:hover { background:#e4f1e9; color:#17221e; }

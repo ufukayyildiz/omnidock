@@ -1,3 +1,4 @@
+import { workspaceFetch } from "./workspace-context";
 import {
   BootstrapPayload,
   BucketIndexPayload,
@@ -311,7 +312,7 @@ export class ApiClient {
   }
 
   async downloadAttachment(id: string): Promise<Blob> {
-    const response = await fetch(`/api/attachments/${id}`, {
+    const response = await workspaceFetch(`/api/attachments/${id}`, {
       credentials: "same-origin"
     });
     if (!response.ok) {
@@ -352,7 +353,7 @@ export class ApiClient {
   }
 
   async downloadBucketObject(bucketId: string, key: string): Promise<Blob> {
-    const response = await fetch(`/api/buckets/${encodeURIComponent(bucketId)}/object?key=${encodeURIComponent(key)}`, {
+    const response = await workspaceFetch(`/api/buckets/${encodeURIComponent(bucketId)}/object?key=${encodeURIComponent(key)}`, {
       credentials: "same-origin"
     });
     if (!response.ok) {
@@ -363,7 +364,7 @@ export class ApiClient {
   }
 
   async uploadBucketObject(bucketId: string, key: string, file: File): Promise<unknown> {
-    const response = await fetch(`/api/buckets/${encodeURIComponent(bucketId)}/object?key=${encodeURIComponent(key)}`, {
+    const response = await workspaceFetch(`/api/buckets/${encodeURIComponent(bucketId)}/object?key=${encodeURIComponent(key)}`, {
       method: "PUT",
       credentials: "same-origin",
       headers: {
@@ -382,7 +383,7 @@ export class ApiClient {
   }
 
   async deleteBucketObject(bucketId: string, key: string): Promise<unknown> {
-    const response = await fetch(`/api/buckets/${encodeURIComponent(bucketId)}/object?key=${encodeURIComponent(key)}`, {
+    const response = await workspaceFetch(`/api/buckets/${encodeURIComponent(bucketId)}/object?key=${encodeURIComponent(key)}`, {
       method: "DELETE",
       credentials: "same-origin"
     });
@@ -414,7 +415,7 @@ export class ApiClient {
   }
 
   private async request<T>(path: string, init: RequestInit = {}): Promise<T> {
-    const response = await fetch(path, {
+    const response = await workspaceFetch(path, {
       ...init,
       credentials: "same-origin",
       headers: {
@@ -472,7 +473,7 @@ async function readApiResponse<T = unknown>(response: Response): Promise<T> {
 }
 
 async function publicRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(path, {
+  const response = await workspaceFetch(path, {
     ...init,
     credentials: "same-origin",
     headers: {

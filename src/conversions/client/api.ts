@@ -1,3 +1,4 @@
+import { workspaceFetch } from "../../ui/workspace-context";
 import { useCallback, useEffect, useState } from 'react';
 
 let csrf = '';
@@ -9,7 +10,7 @@ export async function api<T>(
   options: { method?: string; body?: unknown; signal?: AbortSignal } = {},
 ): Promise<T> {
   const bridge = document.querySelector<HTMLMetaElement>('meta[name="omnidock-bridge"]')?.content;
-  const response = await fetch(bridge ? bridge + '/api/' + path : '/api/conversions/' + path, {
+  const response = await workspaceFetch(bridge ? bridge + '/api/' + path : '/api/conversions/' + path, {
     method: options.method || 'GET',
     credentials: 'same-origin',
     cache: 'no-store',

@@ -2,7 +2,7 @@
 
 **Email, files and conversion operations in one self-hosted Cloudflare workspace.**
 
-[Website](https://omnidock.org) · [Documentation](https://omnidock.org/docs/) · [Conversion setup](https://omnidock.org/docs/conversions/) · [Migration](docs/MIGRATION.md)
+[Website](https://omnidock.org) · [Public demo](https://omnidock.org/demo) · [Documentation](https://omnidock.org/docs/) · [Conversion setup](https://omnidock.org/docs/conversions/) · [Migration](docs/MIGRATION.md)
 
 OmniDock combines email operations, R2 file management and the conversion delivery engine previously developed as Dockzon. The application, public website and documentation live in this public repository and deploy through **one Worker**. There is one workspace, one sign-in and one build.
 
@@ -107,3 +107,7 @@ Tests exercise actual local workerd/D1 with mocked advertising providers, includ
 Keep tokens, mailbox credentials, encryption keys and deployment-specific identifiers outside Git. Sessions use HttpOnly/SameSite cookies; conversion writes also require CSRF validation. The workspace owner manages members; viewers cannot mutate email or conversion records. Tenant/provider credentials are not upstream defaults. Public examples use reserved example domains and local demonstration data.
 
 MIT licensed. Your fork, data and Cloudflare infrastructure remain yours.
+
+## Public demo
+
+`/demo` opens the real workspace without sign-in, using fictional mail, contacts, files and conversion data. All API calls are scoped to `/demo/api/`; this handler receives no D1, R2, email, queue or secret bindings. It rejects mutations, never creates a session, and does not send email or advertising events. Demo preferences use a separate browser-storage namespace. The demo lives in the same repository and Worker and has a permanent fictional-data/read-only banner.

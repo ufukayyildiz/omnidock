@@ -1,3 +1,4 @@
+import { demoApi } from "../demo/worker";
 export { WorkspaceAdmin, CondockAdmin } from "../conversions/worker/admin-entrypoint";
 export { MetaAudience } from "../conversions/worker/audience-entrypoint";
 import website from "../../website/src/worker";
@@ -16,6 +17,15 @@ export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const runtimeEnv = env as RuntimeEnv;
     const url = new URL(request.url);
+    if (url.pathname === '/demo' || url.pathname.startsWith('/demo/')) {
+      if (url.pathname.startsWith('/demo/api/')) return withSecurityHeaders(demoApi(request));
+      if (url.pathname !== '/demo' && url.pathname !== '/demo/') return withSecurityHeaders(new Response('Demo page not found.', { status: 404 }));
+      if (!['GET', 'HEAD'].includes(request.method)) return withSecurityHeaders(new Response('Method not allowed.', { status: 405 }));
+      const response = withSecurityHeaders(await runtimeEnv.ASSETS.fetch(new Request(new URL('/app', url), { method: request.method })));
+      response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+      response.headers.set('Cache-Control', 'public, max-age=60');
+      return response;
+    }
     const websiteHost = runtimeEnv.PUBLIC_SITE_HOST?.trim();
     if (runtimeEnv.LEGACY_HOST_REDIRECTS && !url.pathname.startsWith('/api/')) {
       const redirects = JSON.parse(runtimeEnv.LEGACY_HOST_REDIRECTS) as Record<string, string>;
