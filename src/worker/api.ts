@@ -1,3 +1,5 @@
+import { authRoute as teamAuthRoute, getSession as getTeamSession } from "../conversions/worker/auth";
+import { conversionEnv } from "../conversions/worker/workspace";
 import {
   adminSessionCookie,
   clearAdminSessionCookie,
@@ -183,15 +185,32 @@ export async function handleApi(
       if (request.method !== "POST") return methodNotAllowed();
       requireD1Binding(env);
       const body = await readJson(request);
+      if (typeof body.email === 'string' && body.email.trim()) {
+        const result = await teamAuthRoute(new Request(request, { body: JSON.stringify(body) }), conversionEnv(env), '/api/auth/login');
+        if (result.ok) result.headers.append('set-cookie', clearAdminSessionCookie(request));
+        return result;
+      }
       const token = await createAdminSession(env, request, requiredString(body, "password", { min: 1, max: 256 }));
-      return json({ ok: true }, { headers: { "set-cookie": adminSessionCookie(token, request) } });
+      const headers = new Headers(); headers.append('set-cookie', adminSessionCookie(token, request));
+      headers.append('set-cookie', `${url.protocol === 'https:' ? '__Host-' : ''}omnidock_team_session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0${url.protocol === 'https:' ? '; Secure' : ''}`);
+      return json({ ok: true }, { headers });
     }
 
     if (url.pathname === "/api/auth/logout") {
       if (request.method !== "POST") return methodNotAllowed();
       requireD1Binding(env);
+      const member = await getTeamSession(request, env);
+      if (member) {
+        const origin = request.headers.get('origin');
+        if ((origin && origin !== url.origin) || request.headers.get('sec-fetch-site') === 'cross-site')
+          throw new ApiError(403, 'invalid_origin', 'Same-origin requests required.');
+        await env.DB.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(member.token_hash).run();
+      }
       await destroyAdminSession(env, request);
-      return json({ ok: true }, { headers: { "set-cookie": clearAdminSessionCookie(request) } });
+      const headers = new Headers();
+      headers.append('set-cookie', clearAdminSessionCookie(request));
+      headers.append('set-cookie', `${url.protocol === 'https:' ? '__Host-' : ''}omnidock_team_session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0${url.protocol === 'https:' ? '; Secure' : ''}`);
+      return json({ ok: true }, { headers });
     }
 
     requireD1Binding(env);

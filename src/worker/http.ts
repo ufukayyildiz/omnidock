@@ -1,5 +1,13 @@
 export type RuntimeEnv = Env & {
   ADMIN_PASSWORD?: string;
+  PUBLIC_SITE_HOST?: string;
+  LEGACY_HOST_REDIRECTS?: string;
+  WORKSPACE_ACTOR_HEADER?: string;
+  WORKSPACE_BRIDGE_PREFIX?: string;
+  ENCRYPTION_KEY?: string;
+  META_API_VERSION?: string;
+  RETENTION_DAYS?: string;
+  INGRESS_QUEUE_NAME?: string;
   AI?: Ai;
   CLOUDFLARE_ACCOUNT_ID?: string;
   CLOUDFLARE_API_TOKEN?: string;

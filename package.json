@@ -1,7 +1,7 @@
 {
   "name": "omnidock",
   "version": "0.1.0",
-  "description": "Open-source Cloudflare email dashboard for Workers, Email Routing, Email Sending, D1, R2, support inboxes, Gmail sync, contacts, signatures, logs, and R2 file management.",
+  "description": "Self-hosted email, R2 files, conversion delivery and visit analytics in one Cloudflare Worker.",
   "homepage": "https://omnidock.org",
   "license": "MIT",
   "keywords": [
@@ -41,7 +41,8 @@
     "types": "wrangler types",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
-    "test": "node --experimental-strip-types --test tools/*.test.mjs"
+    "test": "node --experimental-strip-types --test tools/*.test.mjs && npm run test:conversions",
+    "test:conversions": "node --import tsx --test tests/conversions/*.test.ts"
   },
   "cloudflare": {
     "label": "OmniDock",
@@ -70,14 +71,18 @@
     "postal-mime": "4.2.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "vite": "8.3.8"
+    "vite": "8.3.8",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/node": "26.6.6",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
+    "esbuild": "0.28.1",
+    "miniflare": "5.20261208.1",
+    "tsx": "^4.21.0",
     "typescript": "7.0.2",
-    "wrangler": "4.166.0"
+    "wrangler": "4.173.1"
   },
   "overrides": {
     "esbuild": "0.28.1"

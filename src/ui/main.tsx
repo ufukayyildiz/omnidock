@@ -1,5 +1,6 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
+const BridgeApp = React.lazy(() => import("../conversions/client/BridgeApp"));
 import { App } from "./App";
 import "./styles.css";
 
@@ -11,6 +12,6 @@ if (!root) {
 
 createRoot(root).render(
   <React.StrictMode>
-    <App />
+    <React.Suspense fallback={<div>Loading workspace…</div>}>{document.querySelector('meta[name="omnidock-bridge"]') ? <BridgeApp /> : <App />}</React.Suspense>
   </React.StrictMode>
 );

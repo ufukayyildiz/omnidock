@@ -12,7 +12,9 @@
   },
   "assets": {
     "binding": "ASSETS",
-    "directory": "./dist/client"
+    "directory": "./dist/client",
+    "run_worker_first": true,
+    "not_found_handling": "single-page-application"
   },
   // D1/R2 bindings are added at build time when OMNIDOCK_D1_DATABASE_ID and
   // OMNIDOCK_R2_BUCKET_NAME are configured. The public template intentionally
@@ -25,7 +27,14 @@
   "ai": {
     "binding": "AI"
   },
+  "queues": {
+    "producers": [{ "binding": "DELIVERY_QUEUE", "queue": "omnidock-deliveries" }],
+    "consumers": [
+      { "queue": "omnidock-deliveries", "max_batch_size": 10, "max_batch_timeout": 2, "max_retries": 3, "dead_letter_queue": "omnidock-deliveries-dlq" },
+      { "queue": "omnidock-ingress", "max_batch_size": 10, "max_batch_timeout": 2, "max_retries": 10, "dead_letter_queue": "omnidock-ingress-dlq" }
+    ]
+  },
   "triggers": {
-    "crons": ["*/15 * * * *"]
+    "crons": ["* * * * *"]
   }
 }

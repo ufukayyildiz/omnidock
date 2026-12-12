@@ -1,3 +1,4 @@
+import { getSession as getTeamSession } from "../conversions/worker/auth";
 import { ApiError, RuntimeEnv } from "./http";
 import { ensureDatabaseSchema } from "./schema";
 import { domainFromEmail, getDefaultDomain, normalizeDomain } from "./db";
@@ -42,6 +43,18 @@ export type SetupStatus = {
 
 export async function requireAdmin(request: Request, env: RuntimeEnv): Promise<void> {
   await ensureDatabaseSchema(env);
+
+  const member = await getTeamSession(request, env);
+  if (member) {
+    if (new URL(request.url).pathname === '/api/auth/password')
+      throw new ApiError(403, 'owner_required', 'Only the workspace owner can change the owner password.');
+    if (member.role === 'viewer' && !['GET', 'HEAD', 'OPTIONS'].includes(request.method))
+      throw new ApiError(403, 'read_only', 'This account has read-only access.');
+    const origin = request.headers.get('origin');
+    if ((!['GET', 'HEAD', 'OPTIONS'].includes(request.method) && origin && origin !== new URL(request.url).origin) || request.headers.get('sec-fetch-site') === 'cross-site')
+      throw new ApiError(403, 'invalid_origin', 'Same-origin requests required.');
+    return;
+  }
 
   const provided = extractPassword(request);
   const record = await getAdminAuth(env);

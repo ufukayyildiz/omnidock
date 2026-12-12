@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 
-const CONFIG_PATH = "wrangler.jsonc";
+const CONFIG_PATH = process.env.OMNIDOCK_CONFIG_PATH?.trim() || "wrangler.jsonc";
 const GENERATED_CONFIG_PATH = ".wrangler.omnidock.generated.jsonc";
 const CLOUDFLARE_API = "https://api.cloudflare.com/client/v4";
 const PLACEHOLDER_D1_ID = "00000000-0000-0000-0000-000000000000";
@@ -92,6 +92,10 @@ if (missingResourceBindings.length > 0) {
   console.log(`OmniDock preserved ${preservedResourceBindings.size} DB/R2 binding(s) for this deploy.`);
 }
 
+if (!dryRun && !missingResourceBindings.length) {
+  const migrations = spawnSync('npx', ['wrangler', 'd1', 'migrations', 'apply', 'DB', '--remote', '--config', GENERATED_CONFIG_PATH], { stdio: 'inherit', env: { ...process.env, CI: 'true' } });
+  if (migrations.status !== 0) process.exit(migrations.status ?? 1);
+}
 const result = spawnSync("npx", args, { stdio: "inherit" });
 process.exit(result.status ?? 1);
 
@@ -108,6 +112,12 @@ function mergeCloudflareBindings(config, bindings) {
       }
     ];
     preserved.push("DB");
+  }
+
+  const ingress = bindings.find(binding => binding.type === 'plain_text' && binding.name === 'INGRESS_QUEUE_NAME' && binding.text);
+  if (ingress && Array.isArray(config.queues?.consumers)) {
+    config.vars = { ...config.vars, INGRESS_QUEUE_NAME: ingress.text };
+    config.queues.consumers = config.queues.consumers.map(consumer => consumer.queue === 'omnidock-ingress' ? { ...consumer, queue: ingress.text, dead_letter_queue: ingress.text + '-dlq' } : consumer);
   }
 
   const r2Bindings = bindings.filter((binding) => binding.type === "r2_bucket" && binding.name && binding.bucket_name);

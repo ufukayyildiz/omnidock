@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OmniDock — Email, Files & Conversion Operations</title>
+  <meta name="description" content="Self-hosted email, R2 files, Meta Conversions API, LinkedIn and Google Ads delivery, and visit analytics. One open-source app, one Cloudflare Worker.">
+  <meta name="theme-color" content="#e8ebe3"><meta property="og:title" content="OmniDock — Everything, docked together."><meta property="og:description" content="Email, files and conversion delivery in one self-hosted Cloudflare workspace."><meta property="og:type" content="website">
+  <link rel="canonical" href="https://omnidock.org/"><link rel="icon" href="/site/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/site/styles.css"><script src="/site/main.js" type="module"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="system-bar"><a class="brand" href="/" aria-label="OmniDock home"><span class="brand-mark">OD</span><span>OmniDock</span></a><nav class="nav-links" aria-label="Primary"><a href="#features">Features</a><a href="#stack">Architecture</a><a href="#deploy">Deploy</a><a href="/docs/">Docs</a></nav><a class="repo-link" href="https://github.com/ufukayyildiz/omnidock" rel="noreferrer">GitHub ↗</a></header>
+<main id="main">
+<section class="hero section-shell" id="top"><div class="hero-copy"><p class="command-line">YOUR CLOUDFLARE OPERATIONS WORKSPACE</p><h1>Everything,<br>docked together.</h1><p class="lede">Email. Files. Conversions.<br>One workspace. One Worker.</p><p class="supporting">Run your inbox, R2 files, Meta Conversions API, LinkedIn conversions, Google Ads delivery and visit analytics from one self-hosted OmniDock app.</p><div class="hero-actions"><a class="button button-primary" href="https://github.com/ufukayyildiz/omnidock">Fork on GitHub ↗</a><a class="button button-ghost" href="/docs/">Read the docs</a></div><dl class="stats-grid"><div><dt>Code</dt><dd>One public repo</dd></div><div><dt>Runtime</dt><dd>One Worker</dd></div><div><dt>Control</dt><dd>Your account</dd></div></dl></div>
+<div class="hero-visual"><div class="preview-label">OMNIDOCK / UNIFIED WORKSPACE</div><div class="screenshot-frame"><img id="product-screen" src="/site/assets/omnidock-mail.png" alt="OmniDock email workspace with the shared email, storage and conversion navigation" width="1440" height="1000" fetchpriority="high"></div><div class="hero-actions"><button class="button is-active" data-screen="mail" aria-pressed="true">Email</button><button class="button" data-screen="conversions" aria-pressed="false">Conversions</button></div><p class="supporting">Actual application screens with local demonstration data.</p></div></section>
+<section class="section-shell section" id="features"><div class="section-heading"><p class="command-line">ONE APP / EVERY MODULE</p><h2>Operate from one place.</h2><p>A consistent workstation design, shared navigation and one sign-in across your operational tools.</p></div><div class="feature-grid">
+<article class="feature-card"><span class="feature-index">01</span><h3>Email operations</h3><p>Receive through Email Routing, compose and reply, manage folders, contacts, signatures, routing rules and external IMAP/SMTP accounts.</p></article>
+<article class="feature-card"><span class="feature-index">02</span><h3>R2 files & search</h3><p>Browse buckets and folders, upload and download, preview files, search indexed content and run the document Index Engine.</p></article>
+<article class="feature-card"><span class="feature-index">03</span><h3>Meta Conversions API</h3><p>Manage saved keys and pixels, connect sources, test events, deduplicate submissions and inspect actual delivery status.</p></article>
+<article class="feature-card"><span class="feature-index">04</span><h3>LinkedIn & Google Ads</h3><p>Manage provider keys, conversion actions, event mappings, web enhancement, lead delivery and conversion adjustments.</p></article>
+<article class="feature-card"><span class="feature-index">05</span><h3>Visit analytics</h3><p>Filter events by domain and inspect country, page depth, referrer, visible duration and returning visits. Save your column preferences.</p></article>
+<article class="feature-card"><span class="feature-index">06</span><h3>Delivery & access</h3><p>A durable D1 outbox, queue consumers, retries, failure inspection, source-scoped API keys, workspace users, audit records and system checks.</p></article>
+</div></section>
+<section class="section-shell split-section" id="stack"><div class="section-heading compact"><p class="command-line">ONE DEPLOY / YOUR INFRASTRUCTURE</p><h2>One Worker.<br>Your data.</h2><p>The React workspace and this website ship from the same repository and Worker. D1 holds metadata and conversion records; R2 stores messages and files; Queues handle background delivery.</p><p>Provider credentials and pending conversion payloads are encrypted. Source API keys stay on your backend. Browser measurement requires consent and honors Do Not Track and Global Privacy Control.</p></div><div class="terminal-card"><div class="terminal-title">omnidock / architecture</div><pre>Cloudflare Worker
+├── Email Routing + Sending
+├── React workspace
+├── Public website + docs
+├── D1 metadata + outbox
+├── R2 messages + files
+├── Queues + scheduled recovery
+└── Meta · LinkedIn · Google Ads</pre></div></section>
+<section class="section-shell section" id="deploy"><div class="section-heading"><p class="command-line">OPEN SOURCE / SELF-HOSTED</p><h2>Fork it. Configure it. Dock it.</h2><p>Fork OmniDock, connect your own D1 database and R2 bucket, create the queues, add Worker secrets, apply migrations and deploy. Keep resource identifiers and credentials in your private installation settings.</p></div><div class="hero-actions"><a class="button button-primary" href="https://github.com/ufukayyildiz/omnidock#quick-start">Installation guide ↗</a><a class="button button-ghost" href="/docs/conversions/">Conversion setup</a></div><p class="supporting">OmniDock reports delivery state. Confirm destination acceptance and attribution in each advertising platform separately.</p></section>
+</main><footer class="footer"><span>OmniDock · Email, files and conversion operations · MIT</span><span><a href="/docs/">Documentation</a><a href="/sitemap.xml">Sitemap</a><a href="https://github.com/ufukayyildiz/omnidock">Source code ↗</a></span></footer>
+</body></html>

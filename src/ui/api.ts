@@ -106,10 +106,10 @@ export function confirmPasswordReset(input: { token: string; password: string })
   });
 }
 
-export function login(password: string): Promise<{ ok: true }> {
+export function login(password: string, email = ""): Promise<{ ok: true }> {
   return publicRequest("/api/auth/login", {
     method: "POST",
-    body: JSON.stringify({ password })
+    body: JSON.stringify({ password, ...(email ? { email } : {}) })
   });
 }
 
@@ -316,7 +316,7 @@ export class ApiClient {
     });
     if (!response.ok) {
       const payload = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
-      throw new ApiRequestError(response.status, payload?.error?.message ?? `Download failed with ${response.status}`);
+      throw new ApiRequestError(response.status, (typeof payload?.error === "string" ? payload.error : payload?.error?.message) ?? `Download failed with ${response.status}`);
     }
     return response.blob();
   }
@@ -357,7 +357,7 @@ export class ApiClient {
     });
     if (!response.ok) {
       const payload = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
-      throw new ApiRequestError(response.status, payload?.error?.message ?? `Download failed with ${response.status}`);
+      throw new ApiRequestError(response.status, (typeof payload?.error === "string" ? payload.error : payload?.error?.message) ?? `Download failed with ${response.status}`);
     }
     return response.blob();
   }
@@ -424,11 +424,11 @@ export class ApiClient {
     });
 
     const payload = (await response.json().catch(() => null)) as
-      | { ok?: boolean; error?: { message?: string } }
+      | { ok?: boolean; error?: { message?: string } | string }
       | null;
 
     if (!response.ok || payload?.ok === false) {
-      throw new ApiRequestError(response.status, payload?.error?.message ?? `Request failed with ${response.status}`);
+      throw new ApiRequestError(response.status, (typeof payload?.error === "string" ? payload.error : payload?.error?.message) ?? `Request failed with ${response.status}`);
     }
 
     return payload as T;
@@ -461,11 +461,11 @@ export class ApiClient {
 
 async function readApiResponse<T = unknown>(response: Response): Promise<T> {
   const payload = (await response.json().catch(() => null)) as
-    | { ok?: boolean; error?: { message?: string } }
+    | { ok?: boolean; error?: { message?: string } | string }
     | null;
 
   if (!response.ok || payload?.ok === false) {
-    throw new ApiRequestError(response.status, payload?.error?.message ?? `Request failed with ${response.status}`);
+    throw new ApiRequestError(response.status, (typeof payload?.error === "string" ? payload.error : payload?.error?.message) ?? `Request failed with ${response.status}`);
   }
 
   return payload as T;
@@ -482,11 +482,11 @@ async function publicRequest<T>(path: string, init: RequestInit = {}): Promise<T
   });
 
   const payload = (await response.json().catch(() => null)) as
-    | { ok?: boolean; error?: { message?: string } }
+    | { ok?: boolean; error?: { message?: string } | string }
     | null;
 
   if (!response.ok || payload?.ok === false) {
-    throw new ApiRequestError(response.status, payload?.error?.message ?? `Request failed with ${response.status}`);
+    throw new ApiRequestError(response.status, (typeof payload?.error === "string" ? payload.error : payload?.error?.message) ?? `Request failed with ${response.status}`);
   }
 
   return payload as T;

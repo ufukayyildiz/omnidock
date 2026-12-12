@@ -1,3 +1,6 @@
+import { lazy, Suspense } from "react";
+import { ConversionNavigation, conversionTitle, isConversionView, type ConversionView } from "../conversions/client/Navigation";
+const ConversionWorkspace = lazy(() => import("../conversions/client/Workspace"));
 import { DEFAULT_REFRESH_INTERVAL_SECONDS, parseRefreshInterval, readPreference, writePreference } from "./preferences";
 import {
   AlertTriangle,
@@ -114,7 +117,7 @@ const folders: { key: FolderKey; label: string; icon: typeof Inbox }[] = [
   { key: "trash", label: "Deleted", icon: Trash2 }
 ];
 
-type ViewKey = "mail" | "buckets" | "rules" | "contacts" | "signatures" | "external" | "logs" | "index-engine" | "notes" | "other-settings";
+type ViewKey = ConversionView | "mail" | "buckets" | "rules" | "contacts" | "signatures" | "external" | "logs" | "index-engine" | "notes" | "other-settings";
 type SettingsViewKey = Exclude<ViewKey, "mail" | "buckets">;
 type AuthViewKey = "checking" | "configuration" | "login" | "setup" | "reset-request" | "reset-confirm";
 type ThreadAction = "archive" | "unarchive" | "delete" | "junk" | "not_junk" | "restore";
@@ -399,7 +402,9 @@ function AppContent() {
   const [setup, setSetup] = useState<SetupStatusPayload | null>(null);
   const [bootstrap, setBootstrap] = useState<BootstrapPayload | null>(null);
   const [folder, setFolder] = useState<FolderKey>("inbox");
-  const [view, setView] = useState<ViewKey>("mail");
+  const [view, setView] = useState<ViewKey>(() => isConversionView(location.hash.slice(1)) ? location.hash.slice(1) as ConversionView : 'mail');
+  useEffect(() => { const changed = () => { if (isConversionView(location.hash.slice(1))) setView(location.hash.slice(1) as ConversionView); }; window.addEventListener('hashchange', changed); return () => window.removeEventListener('hashchange', changed); }, []);
+  useEffect(() => { if (isConversionView(view)) history.replaceState(null, '', '#' + view); else if (location.hash.startsWith('#conversions-')) history.replaceState(null, '', location.pathname + location.search); }, [view]);
   const [selectedDomainId, setSelectedDomainId] = useState<string | null>(null);
   const [selectedMailboxId, setSelectedMailboxId] = useState<string | null>(null);
   const [selectedBucketId, setSelectedBucketId] = useState<string | null>(null);
@@ -751,9 +756,10 @@ function AppContent() {
     setAuthNotice(null);
     clearPrivateState();
     try {
-      await login(draftPassword);
+      await login(draftPassword, String(new FormData(event.currentTarget).get("email") || ""));
       setDraftPassword("");
       setAuthenticated(true);
+      setSyncLog("Ready");
     } catch (error) {
       setLoginError(readError(error));
     } finally {
@@ -1106,9 +1112,9 @@ function AppContent() {
           ) : view === "buckets" ? (
             <BucketTitle bucket={activeBucket} />
           ) : (
-            <SettingsTitle view={view} activeDomain={activeDomain} domains={domains} />
+            isConversionView(view) ? <div className="workspace-breadcrumb">Workspace <ChevronRight size={14} /><strong>{conversionTitle(view)}</strong></div> : <SettingsTitle view={view} activeDomain={activeDomain} domains={domains} />
           )}
-          <div className="topbar-actions">
+          <div className={isConversionView(view) ? "topbar-actions conversion-hidden" : "topbar-actions"}>
             <button className="button" type="button" onClick={() => void syncEverything()} disabled={busy} title="Sync Cloudflare and pull external mail">
               {busy ? <Loader2 className="spin-icon" size={16} /> : <ShieldCheck size={16} />}
               Sync
@@ -1122,7 +1128,9 @@ function AppContent() {
 
         {notice ? <NoticeDialog notice={notice} onDismiss={() => setNotice(null)} /> : null}
 
-        {view === "buckets" ? (
+        {isConversionView(view) ? (
+          <Suspense fallback={<div className="conversion-workspace">Loading conversions…</div>}><ConversionWorkspace view={view} navigate={setView} onLogout={lock} /></Suspense>
+        ) : view === "buckets" ? (
           <BucketsView
             api={api}
             buckets={buckets}
@@ -1244,7 +1252,7 @@ function AppContent() {
 function TerminalTabline({ managementHost, view, menuOpen, onMenuToggle }: {
   managementHost: string; view: ViewKey; menuOpen: boolean; onMenuToggle: () => void;
 }) {
-  const viewLabel = view === "mail" ? "mail" : view === "index-engine" ? "index" : view;
+  const viewLabel = isConversionView(view) ? conversionTitle(view) : view === "mail" ? "Email" : view === "buckets" ? "Files" : view.replaceAll("-", " ");
 
   return (
     <div className="terminal-tabline">
@@ -1254,7 +1262,7 @@ function TerminalTabline({ managementHost, view, menuOpen, onMenuToggle }: {
           {menuOpen ? <X size={18} /> : <Menu size={18} />}
         </button>
         <div className="terminal-tab active">
-          <span className="terminal-tab-brand">OMNIDOCK</span>
+          <span className="terminal-tab-brand">Workspace</span>
           <span className="terminal-tab-num">dock</span>
         </div>
         <div className="terminal-tab">
@@ -1262,7 +1270,7 @@ function TerminalTabline({ managementHost, view, menuOpen, onMenuToggle }: {
         </div>
       </div>
       <div className="terminal-tabline-right">
-        {managementHost} | utf-8 | unix
+        OMNIDOCK WORKSPACE
       </div>
     </div>
   );
@@ -1330,6 +1338,8 @@ function LoginScreen({
             <span>{notice}</span>
           </div>
         ) : null}
+        <label className="field-label" htmlFor="workspace-email">Team email (leave empty for workspace owner)</label>
+        <input id="workspace-email" name="email" type="email" className="text-input" autoComplete="username" />
         <label className="field-label" htmlFor="password">
           Password
         </label>
@@ -1852,11 +1862,11 @@ function SettingsTitle({
   activeDomain,
   domains
 }: {
-  view: SettingsViewKey;
+  view: Exclude<SettingsViewKey, ConversionView>;
   activeDomain: DomainRow | null;
   domains: DomainRow[];
 }) {
-  const labels: Record<SettingsViewKey, { title: string; subtitle: string; icon: typeof FolderGit2 }> = {
+  const labels: Record<Exclude<SettingsViewKey, ConversionView>, { title: string; subtitle: string; icon: typeof FolderGit2 }> = {
     rules: {
       title: "Rules",
       subtitle: activeDomain?.domain ?? domains[0]?.domain ?? "Domains",
@@ -2000,6 +2010,7 @@ function Sidebar({
   const [settingsOpen, setSettingsOpen] = useState(() => settingsViews.has(view));
   const [toolsOpen, setToolsOpen] = useState(() => toolsViews.has(view));
   const settingsItemCount = 7;
+  const [mailOpen, setMailOpen] = useState(view === "mail");
 
   useEffect(() => {
     if (settingsViews.has(view)) setSettingsOpen(true);
@@ -2012,11 +2023,12 @@ function Sidebar({
         <img src="/omnidock-mark.svg" alt="" />
         <div>
           <strong>OmniDock</strong>
-          <span>{managementHost}</span>
+          <span>OPERATIONS WORKSPACE</span>
         </div>
       </div>
 
-      <label className="mailbox-switcher">
+      <button className="section-title section-toggle mail-heading" type="button" aria-expanded={mailOpen} onClick={() => setMailOpen(!mailOpen)}><Mail size={16} /><span>Email</span>{mailOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}</button>
+      {mailOpen && <><label className="mailbox-switcher">
         <span>Mailbox</span>
         <CustomSelect
           value={selectedMailboxId ?? ""}
@@ -2046,6 +2058,7 @@ function Sidebar({
         })}
       </nav>
 
+      </>}
       <div className="sidebar-section bucket-switcher">
         <div className="section-title">
           <Server size={14} />
@@ -2072,6 +2085,8 @@ function Sidebar({
         </button>
         </div>
       </div>
+
+      <ConversionNavigation view={view} onNavigate={onSettingsOpen} />
 
       <div className="sidebar-section tools-section">
         <button className="section-title section-toggle" type="button" aria-expanded={toolsOpen} onClick={() => setToolsOpen((current) => !current)}>

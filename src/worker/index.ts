@@ -1,3 +1,9 @@
+export { WorkspaceAdmin, CondockAdmin } from "../conversions/worker/admin-entrypoint";
+export { MetaAudience } from "../conversions/worker/audience-entrypoint";
+import website from "../../website/src/worker";
+import { conversionEnv, conversionRequest } from "../conversions/worker/workspace";
+import { consume, maintenance } from "../conversions/worker/events";
+import { consumeIngress } from "../conversions/worker/ingress";
 import { BUCKET_INDEX_SCHEDULED_RUN_MS, handleApi, recordBucketIndexRunFailure, runBucketIndexJobs } from "./api";
 import { receiveEmail } from "./email";
 import { EXTERNAL_SYNC_SCHEDULED_RUN_MS, runExternalSyncJobs } from "./external-sync";
@@ -10,6 +16,14 @@ export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const runtimeEnv = env as RuntimeEnv;
     const url = new URL(request.url);
+    const websiteHost = runtimeEnv.PUBLIC_SITE_HOST?.trim();
+    if (runtimeEnv.LEGACY_HOST_REDIRECTS && !url.pathname.startsWith('/api/')) {
+      const redirects = JSON.parse(runtimeEnv.LEGACY_HOST_REDIRECTS) as Record<string, string>;
+      const target = redirects[url.hostname];
+      if (target) return withSecurityHeaders(Response.redirect(target, 308));
+    }
+    const publicRequest = (websiteHost && url.hostname === websiteHost && !url.pathname.startsWith('/api/') && !url.pathname.startsWith('/assets/') && url.pathname !== '/app' && url.pathname !== '/index.html' && url.pathname !== '/omnidock-mark.svg' && !url.pathname.startsWith('/fonts/')) || url.pathname === '/api/project' || url.pathname === '/welcome' || url.pathname.startsWith('/site/') || url.pathname === '/docs' || url.pathname.startsWith('/docs/') || /^\/(?:sitemap(?:-[a-z-]+)?\.xml|robots\.txt)$/.test(url.pathname);
+    if (publicRequest) return website.fetch(request, env);
     const managementHost = runtimeEnv.MANAGEMENT_HOST?.trim();
     const isLocal =
       url.hostname === "localhost" ||
@@ -20,6 +34,9 @@ export default {
       url.protocol = "https:";
       return withSecurityHeaders(Response.redirect(url.toString(), 308));
     }
+
+    if (url.pathname.startsWith('/api/conversions/') || url.pathname === '/api/v1/events' || url.pathname.startsWith('/api/v1/events/'))
+      return conversionRequest(request, runtimeEnv);
 
     if (url.pathname.startsWith("/api/")) {
       return withSecurityHeaders(await handleApi(request, runtimeEnv, ctx));
@@ -38,8 +55,17 @@ export default {
     }
   },
 
+  async queue(batch: MessageBatch<unknown>, env: Env): Promise<void> {
+    const runtimeEnv = conversionEnv(env as RuntimeEnv);
+    if (batch.queue === (runtimeEnv.INGRESS_QUEUE_NAME || 'omnidock-ingress')) await consumeIngress(batch, runtimeEnv);
+    else await consume(batch as MessageBatch<{ eventId: string }>, runtimeEnv);
+  },
+
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     const runtimeEnv = env as RuntimeEnv;
+    if (runtimeEnv.DELIVERY_QUEUE && runtimeEnv.ENCRYPTION_KEY) ctx.waitUntil(maintenance(conversionEnv(runtimeEnv)));
+    // Existing mail/index cadence remains fifteen minutes; conversion recovery runs every minute.
+    if (new Date(_controller.scheduledTime).getUTCMinutes() % 15 !== 0) return;
     ctx.waitUntil(
       runScheduledMaintenance(runtimeEnv).catch((error) => {
         console.error("Failed to run scheduled maintenance", error);

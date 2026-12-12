@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="OmniDock">
+  <rect width="64" height="64" rx="10" fill="#050704"/>
+  <path d="M14 18h36v28H14z" fill="#0d1511" stroke="#7cff9a" stroke-width="3"/>
+  <path d="M20 26h11M20 34h24M20 42h15" stroke="#ffbd6b" stroke-width="4" stroke-linecap="square"/>
+  <path d="M42 24l8 8-8 8" fill="none" stroke="#69e0ff" stroke-width="4" stroke-linejoin="miter"/>
+</svg>
