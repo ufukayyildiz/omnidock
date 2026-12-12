@@ -28,7 +28,11 @@ export class WorkspaceAdmin extends WorkerEntrypoint<RuntimeEnv> {
         const id = `${identity.slice(0,8)}-${identity.slice(8,12)}-4${identity.slice(13,16)}-8${identity.slice(17,20)}-${identity.slice(20,32)}`;
         const email = identity.slice(0,32) + '@workspace.invalid';
         await env.DB.prepare("INSERT OR IGNORE INTO admins(id,email,name,password_hash,role) VALUES (?,?,?,'service-binding','admin')").bind(id,email,'Workspace administrator').run();
-        const user: SessionUser = {id,email,name:'Workspace administrator',role:'owner',csrf:await sha256('omnidock:csrf:'+actor),token_hash:''};
+        const account = await env.DB.prepare(
+          'SELECT id, email, name, role FROM admins WHERE id = ? AND active = 1'
+        ).bind(id).first<Pick<SessionUser, 'id' | 'email' | 'name' | 'role'>>();
+        if (!account) throw new HttpError(403, 'Workspace administrator is disabled.');
+        const user: SessionUser = { ...account, csrf:await sha256('omnidock:csrf:'+actor), token_hash:'' };
         if (url.pathname === '/api/auth/session' && request.method === 'GET') response = json({user,csrf:user.csrf,setup:false});
         else if (url.pathname.startsWith('/api/admin/')) response = await adminRoute(request,{...env,workspaceUser:user},url);
         else throw new HttpError(404, 'Not found.');

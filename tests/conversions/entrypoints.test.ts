@@ -17,10 +17,12 @@ test('private admin and audience service entrypoints share the Worker without a 
     assert.notEqual((await publicApp.fetch('https://workspace.example/api/conversions/admin/sources',{headers:{'x-fixture-user':'actor'}})).status,200);
     assert.equal((await caller.fetch('https://workspace.example/api/auth/session')).status,403);
     const session=await (await caller.fetch('https://workspace.example/api/auth/session',{headers:{'x-fixture-user':'actor'}})).json() as any;
-    assert.equal(session.user.role,'owner');assert.ok(session.csrf);
+    assert.equal(session.user.role,'admin');assert.ok(session.csrf);
     const html=await caller.fetch('https://workspace.example/',{headers:{'x-fixture-user':'actor'}});assert.equal(html.headers.get('x-frame-options'),'SAMEORIGIN');const markup=await html.text();assert.match(markup,/name="omnidock-bridge" content="\/embedded"/);assert.match(markup,/src="\/embedded\/assets\/app.js"/);
     const create=(csrf:string)=>caller.fetch('https://workspace.example/api/admin/sources',{method:'POST',headers:{'x-fixture-user':'actor','x-csrf-token':csrf,'Content-Type':'application/json'},body:JSON.stringify({name:'Fixture site',website_url:'https://site.example',active:true})});
     assert.equal((await create('wrong')).status,403);const source=await create(session.csrf);assert.equal(source.status,201);const {id}=await source.json() as any;
+    await db.prepare('UPDATE admins SET active = 0 WHERE id = ?').bind(session.user.id).run();
+    assert.equal((await create(session.csrf)).status,403);
     await db.prepare("INSERT INTO connections(id,source_id,provider,dataset_id,api_version,token_cipher,test_mode) VALUES ('fixture-connection',?,'meta','123450987654321','v26.0','fixture',1)").bind(id).run();
     const sdk=await caller.fetch('https://site.example/api/meta/sdk.js',{headers:{'x-audience':'1'}});assert.equal(sdk.status,200);const code=await sdk.text();assert.match(code,/123450987654321/);assert.match(code,/https:\/\/site.example/);assert.doesNotMatch(code,/write\(consentKey, blocked\(\) \? 'no' : 'yes'\)/);
     assert.equal((await caller.fetch('https://unknown.example/api/meta/sdk.js',{headers:{'x-audience':'1'}})).status,403);
