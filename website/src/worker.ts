@@ -42,10 +42,10 @@ const docsPages: DocPage[] = [
     navLabel: "Introduction",
     title: "OmniDock Documentation",
     description:
-      "Start here for the OmniDock self-hosted Cloudflare email dashboard: Workers, Email Routing, Email Sending, D1, R2, external accounts, and setup flow.",
+      "Learn to install and run OmniDock, a self-hosted Cloudflare Worker for email, R2 files, conversion delivery and visit analytics.",
     content: `
       <h2>What OmniDock is</h2>
-      <p>OmniDock is an open-source, self-hosted email operations panel for teams that already use Cloudflare. It joins Workers, Email Routing, Email Sending, D1, R2, Worker secrets, contacts, signatures, logs, external account metadata, and R2 file operations into one workstation dashboard.</p>
+      <p>OmniDock is an open-source, self-hosted workspace for email operations, R2 files, conversion delivery and visit analytics. It combines Cloudflare Email Routing, Email Sending, D1, R2 and Queues in one Worker.</p>
       <p>It is designed for private support inboxes, project domains, multi-domain routing, attachment storage, bucket browsing, and audit-friendly workflows. Your fork, Worker, D1 database, R2 buckets, secrets, and domains stay inside your own Cloudflare and GitHub accounts.</p>
       <h2>What OmniDock is not</h2>
       <ul>
@@ -59,6 +59,7 @@ const docsPages: DocPage[] = [
         <div><strong>Mail</strong><span>Inbox, sent, archive, search, compose, reply, attachments, and mailbox scoping.</span></div>
         <div><strong>Rules</strong><span>Cloudflare zones, Email Routing, Email Sending, mailbox rules, and catch-all status.</span></div>
         <div><strong>R2 Buckets</strong><span>Browse prefixes, preview supported files, upload, download, delete, search paths, and save text indexes.</span></div>
+        <div><strong>Conversions</strong><span>Configure Meta, LinkedIn and Google Ads delivery, inspect events and track visit activity.</span></div>
         <div><strong>Operations</strong><span>Contacts, rich signatures, external profiles, sync jobs, logs, and setup checks.</span></div>
       </div>
     `
@@ -451,7 +452,7 @@ function renderDocsPagination(page: DocPage): string {
 
 function renderDoc(page: DocPage): Response {
   const path = docPath(page);
-  const title = page.slug ? `${page.title} | OmniDock Docs` : "OmniDock Docs - Cloudflare Email Dashboard Documentation";
+  const title = page.slug ? `${page.title} | OmniDock Docs` : "OmniDock Docs | Email, R2 Files and Conversion Setup";
 
   return text(
     `<!doctype html>
@@ -461,10 +462,15 @@ function renderDoc(page: DocPage): Response {
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>${title}</title>
     <meta name="description" content="${page.description}">
-    <meta name="theme-color" content="#050704">
-    <meta property="og:title" content="${page.title}">
+    <meta name="theme-color" content="#e8ebe3">
+    <meta property="og:title" content="${title}">
+    <meta property="og:site_name" content="OmniDock">
+    <meta property="og:url" content="${SITE_ORIGIN}${path}">
     <meta property="og:description" content="${page.description}">
-    <meta property="og:type" content="article">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="${SITE_ORIGIN}/site/assets/omnidock-social-preview.png">
+    <meta property="og:image:alt" content="OmniDock workspace for email, files and conversions">
+    <meta name="twitter:card" content="summary_large_image">
     <link rel="canonical" href="${SITE_ORIGIN}${path}">
     <link rel="icon" href="/site/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/site/styles.css">
@@ -482,6 +488,7 @@ function renderDoc(page: DocPage): Response {
         <a href="/#r2">R2 Files</a>
         <a href="/#deploy">Deploy</a>
         <a href="/docs/">Docs</a>
+        <a href="/demo">Live demo</a>
       </nav>
       <a class="repo-link" href="https://github.com/ufukayyildiz/omnidock" rel="noreferrer">
         <svg aria-hidden="true" viewBox="0 0 24 24">

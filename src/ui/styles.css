@@ -4365,24 +4365,6 @@ textarea::placeholder {
   color: var(--text);
 }
 
-.button.primary,
-.topbar-actions .button.primary,
-.file-button.button.primary {
-  border-color: #d6ff75;
-  background: #b8ff2c;
-  color: #17220a;
-  font-weight: 800;
-  box-shadow: 0 0 0 1px rgba(184, 255, 44, .18), 0 0 12px rgba(184, 255, 44, .22);
-}
-
-.button.primary:hover:not(:disabled),
-.topbar-actions .button.primary:hover:not(:disabled),
-.file-button.button.primary:hover:not(:disabled) {
-  border-color: #efffb2;
-  background: #d5ff64;
-  color: #101904;
-}
-
 .button.ghost,
 .button.subtle {
   background: var(--panel-alt);
@@ -5701,8 +5683,12 @@ button, input, select, textarea { font-family: inherit; }
 .conversion-workspace .custom-select-trigger { min-height: 38px; }
 .conversion-workspace .filters > .custom-select { flex: 1 1 125px; max-width: 210px; }
 
-.bucket-shell { flex: 1; height: auto; margin: 0; gap: 0; }
+.bucket-shell { flex: 1; height: auto; margin: 0; padding: 0; gap: 0; }
 .bucket-toolbar, .bucket-pathbar, .bucket-panel { border: 0; box-shadow: none; }
+.bucket-toolbar { flex: 0 0 auto; }
+.bucket-actions { grid-column: auto; flex-flow: row wrap; justify-content: flex-end; align-items: center; }
+.bucket-actions .file-button:has(input:disabled) { opacity: .65; cursor: not-allowed; }
+.bucket-pathbar .button.active { background: var(--accent-soft); color: var(--accent-strong); }
 .bucket-toolbar, .bucket-pathbar {
   border-bottom: 1px solid var(--line-strong);
   background: var(--panel-alt);

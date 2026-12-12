@@ -1074,7 +1074,7 @@ function AppContent() {
               <div className="search-scope" aria-label="Mailbox scope">
                 <CustomSelect
                   value={selectedMailboxId ?? ""}
-                  onChange={(value) => changeMailboxScope(value || null)}
+                  onValueChange={(value) => changeMailboxScope(value || null)}
                   disabled={mailboxScopeOptions.length === 0}
                   title="Mailbox scope"
                   options={[{ value: "", label: "All mailboxes" }, ...mailboxScopeOptions]}
@@ -2007,7 +2007,7 @@ function Sidebar({
         <CustomSelect
           aria-label="Mailbox"
           value={selectedMailboxId ?? ""}
-          onChange={(value) => onMailboxChange(value || null)}
+          onValueChange={(value) => onMailboxChange(value || null)}
           disabled={mailboxOptions.length === 0}
           options={mailboxOptions.length === 0 ? [{ value: "", label: "No mailboxes" }] : [{ value: "", label: "All mailboxes" }, ...mailboxOptions]}
         />
@@ -3019,7 +3019,7 @@ function ExternalAccountsView({
                 Provider
                 <CustomSelect
                   value={draft.provider}
-                  onChange={changeProvider}
+                  onValueChange={changeProvider}
                   options={Object.entries(externalProviderPresets).map(([key, preset]) => ({ value: key, label: preset.label }))}
                 />
               </label>
@@ -3040,7 +3040,7 @@ function ExternalAccountsView({
                 Auth
                 <CustomSelect
                   value={draft.authType}
-                  onChange={(value) => updateDraft({ authType: value })}
+                  onValueChange={(value) => updateDraft({ authType: value })}
                   options={[
                     { value: "app_password", label: "App password" },
                     { value: "oauth2", label: "OAuth2" },
@@ -3088,7 +3088,7 @@ function ExternalAccountsView({
                 IMAP security
                 <CustomSelect
                   value={draft.imapSecurity}
-                  onChange={(value) => updateDraft({ imapSecurity: value })}
+                  onValueChange={(value) => updateDraft({ imapSecurity: value })}
                   options={securityOptions}
                 />
               </label>
@@ -3110,7 +3110,7 @@ function ExternalAccountsView({
                 SMTP security
                 <CustomSelect
                   value={draft.smtpSecurity}
-                  onChange={(value) => updateDraft({ smtpSecurity: value })}
+                  onValueChange={(value) => updateDraft({ smtpSecurity: value })}
                   options={securityOptions}
                 />
               </label>
@@ -3933,7 +3933,7 @@ function NotesView({
               Bucket
               <CustomSelect
                 value={activeBucket?.id ?? ""}
-                onChange={(value) => onBucketChange(value || null)}
+                onValueChange={(value) => onBucketChange(value || null)}
                 disabled={bucketOptions.length === 0}
                 options={bucketOptions}
                 title="Note bucket"
@@ -4290,7 +4290,7 @@ function BucketsView({
         <div className="bucket-current bucket-select" title={activeBucket?.description ?? "R2 bucket"}>
           <CustomSelect
             value={activeBucket?.id ?? bucketOptions[0]?.value ?? ""}
-            onChange={(value) => onBucketChange(value || null)}
+            onValueChange={(value) => onBucketChange(value || null)}
             disabled={buckets.length === 0}
             options={bucketOptions}
             title="Bucket"
@@ -4314,7 +4314,7 @@ function BucketsView({
           </div>
           <CustomSelect
             value={searchScope}
-            onChange={(value) => setSearchScope(value === "all" ? "all" : "current")}
+            onValueChange={(value) => setSearchScope(value === "all" ? "all" : "current")}
             options={searchScopeOptions}
             title="Search scope"
             className="bucket-search-scope"
@@ -4416,7 +4416,7 @@ function BucketsView({
           <header>
             <div>
               <span>{searchResults ? "Search results" : "Objects"}</span>
-              <strong>{searchResults ? `${displayedObjects.length} results` : `${objects.length} files`}</strong>
+              <strong>{searchResults ? `${displayedObjects.length} results` : `${objects.length} ${objects.length === 1 ? "file" : "files"}`}</strong>
               {searchMeta ? (
                 <small>
                   {searchMeta.scanned} scanned
@@ -4685,7 +4685,7 @@ function BucketObjectPreview({
             {state.downloading ? <Loader2 size={15} /> : <Download size={15} />}
             {state.downloading ? "Downloading" : "Download"}
           </button>
-          <button className="button danger" type="button" disabled={!object} onClick={() => object && void onDelete(object)}>
+          <button className="button danger" type="button" disabled={!object || !bucket?.writable} onClick={() => object && void onDelete(object)}>
             <Trash2 size={15} />
             Delete
           </button>
@@ -5404,7 +5404,7 @@ function ThreadDetail({
                 From
                 <CustomSelect
                   value={from}
-                  onChange={setFrom}
+                  onValueChange={setFrom}
                   options={fromOptions}
                 />
               </label>
@@ -5533,7 +5533,7 @@ function ComposeDialog({
           From
           <CustomSelect
             value={from}
-            onChange={setFrom}
+            onValueChange={setFrom}
             options={fromOptions}
           />
         </label>

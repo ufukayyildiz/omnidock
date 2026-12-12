@@ -1,6 +1,6 @@
 # Security Policy
 
-OmniDock is a self-hosted Cloudflare Workers application that can handle email content, attachments, contacts, external account metadata, and R2 objects. Treat every deployment as production infrastructure.
+OmniDock is a self-hosted Cloudflare Workers application that can handle email content, attachments, contacts, external account metadata, R2 objects, conversion events and visit records. Treat every deployment as production infrastructure.
 
 ## Supported Versions
 
@@ -18,7 +18,7 @@ Please do not open a public GitHub issue for vulnerabilities that expose credent
 
 Preferred report:
 
-1. Use GitHub private vulnerability reporting if it is enabled for the repository.
+1. Use [GitHub private vulnerability reporting](https://github.com/ufukayyildiz/omnidock/security/advisories/new).
 2. If private reporting is not enabled, open a minimal issue that says you have a security report without sharing exploit details.
 3. Include affected version or commit, deployment mode, impact, reproduction steps, and whether secrets or user data may be exposed.
 
@@ -47,13 +47,13 @@ OmniDock stores external email credentials as Cloudflare Worker secrets. D1 stor
 ## Security Model
 
 - Admin authentication uses a D1-stored salted PBKDF2 password hash.
-- Reset tokens are stored hashed and expire after 30 minutes.
+- Reset tokens are hashed, expire after 30 minutes, and can be redeemed once. A successful reset revokes existing owner sessions. Reset email requests have a cooldown.
 - Cloudflare automation uses a Worker secret named `CLOUDFLARE_API_TOKEN`.
 - Email sending is limited to enabled OmniDock mailbox addresses on verified sending domains or explicitly configured external SMTP accounts.
 - R2 objects are served only through authenticated API routes.
 - The browser does not store the admin password in web storage. Login creates a D1-backed admin session and returns an HttpOnly, SameSite cookie; only a hash of the session token is stored server-side.
 
-For a multi-user SaaS deployment, replace the single-password model with user accounts, per-user authorization, tenant isolation, dedicated CSRF controls, and stronger distributed rate limiting.
+Managed workspace members share the installation. Owners, admins and read-only viewers should only be added when their role matches the data they may access. Host separate organizations in separate deployments.
 
 ## Deployment Safety
 

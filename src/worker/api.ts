@@ -99,6 +99,12 @@ export async function handleApi(
       return noContent();
     }
 
+    const origin = request.headers.get("origin");
+    if (!["GET", "HEAD"].includes(request.method) &&
+      ((origin && origin !== url.origin) || request.headers.get("sec-fetch-site") === "cross-site")) {
+      throw new ApiError(403, "invalid_origin", "Same-origin requests required.");
+    }
+
     if (url.pathname === "/api/health") {
       return json({ ok: true, host: env.MANAGEMENT_HOST || url.host });
     }
@@ -201,9 +207,6 @@ export async function handleApi(
       requireD1Binding(env);
       const member = await getTeamSession(request, env);
       if (member) {
-        const origin = request.headers.get('origin');
-        if ((origin && origin !== url.origin) || request.headers.get('sec-fetch-site') === 'cross-site')
-          throw new ApiError(403, 'invalid_origin', 'Same-origin requests required.');
         await env.DB.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(member.token_hash).run();
       }
       await destroyAdminSession(env, request);

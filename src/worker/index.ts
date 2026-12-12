@@ -52,7 +52,11 @@ export default {
       return withSecurityHeaders(await handleApi(request, runtimeEnv, ctx));
     }
 
-    return withSecurityHeaders(await runtimeEnv.ASSETS.fetch(request));
+    const response = withSecurityHeaders(await runtimeEnv.ASSETS.fetch(request));
+    if (response.headers.get("Content-Type")?.startsWith("text/html")) {
+      response.headers.set("X-Robots-Tag", "noindex, nofollow");
+    }
+    return response;
   },
 
   async email(message: ForwardableEmailMessage, env: Env): Promise<void> {

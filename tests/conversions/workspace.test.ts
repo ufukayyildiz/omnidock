@@ -52,3 +52,35 @@ test('site, docs, XML and app share the Worker; XML headers and index targets ma
   assert.equal((await call('/docs/conversions/')).status,200);
   const old=await mf.dispatchFetch(origin+'/sitemap-index.xml',{redirect:'manual'});assert.equal(old.status,308);assert.match(old.headers.get('location')!,/\/sitemap.xml$/);
 });
+
+test('owner password recovery consumes the token once and revokes the previous sessions', async () => {
+  const db = await mf.getD1Database('DB');
+  const login = await call('/api/auth/login', { password: 'local-owner-password-2026' });
+  assert.equal(login.status, 200);
+  cookie = login.headers.get('set-cookie')!.split(';')[0];
+  assert.equal((await call('/api/bootstrap')).status, 200);
+
+  const token = 'fictional-recovery-token-for-local-test';
+  const hash = Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token))).toString('base64');
+  await db.prepare("UPDATE admin_auth SET reset_token_hash = ?, reset_expires_at = ? WHERE id = 'primary'")
+    .bind(hash, new Date(Date.now() + 60_000).toISOString()).run();
+  const passwords = ['first-fixture-recovery-password', 'second-fixture-recovery-password'];
+  const responses = await Promise.all(passwords.map(password =>
+    call('/api/auth/reset/confirm', { token, password })
+  ));
+  assert.deepEqual(responses.map(response => response.status).sort(), [200, 400]);
+  assert.equal((await call('/api/bootstrap')).status, 401);
+
+  cookie = '';
+  const password = passwords[responses.findIndex(response => response.ok)];
+  assert.equal((await call('/api/auth/login', { password })).status, 200);
+});
+
+test('workspace mutations require a matching browser origin', async () => {
+  const status = await call('/api/auth/password', { password: 'unused-fixture-password' }, 'PUT',
+    { Origin: 'https://other.example' });
+  assert.equal(status.status, 403);
+  assert.equal((await status.json() as { error: { code: string } }).error.code, 'invalid_origin');
+  const app = await mf.dispatchFetch('https://www.example/app');
+  assert.equal(app.headers.get('X-Robots-Tag'), 'noindex, nofollow');
+});

@@ -1,21 +1,55 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>OmniDock — Email, Files & Conversion Operations</title>
-  <meta name="description" content="Self-hosted email, R2 files, Meta Conversions API, LinkedIn and Google Ads delivery, and visit analytics. One open-source app, one Cloudflare Worker.">
-  <meta name="theme-color" content="#e8ebe3"><meta property="og:title" content="OmniDock — Everything, docked together."><meta property="og:description" content="Email, files and conversion delivery in one self-hosted Cloudflare workspace."><meta property="og:type" content="website">
-  <link rel="canonical" href="https://omnidock.org/"><link rel="icon" href="/site/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/site/styles.css"><script src="/site/main.js" type="module"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OmniDock | Self-hosted Email, R2 Files & Conversion Delivery</title>
+  <meta name="description" content="Self-hosted email, Cloudflare R2 file management, Meta, LinkedIn and Google Ads conversion delivery, and visit analytics in one Cloudflare Worker.">
+  <meta name="theme-color" content="#e8ebe3">
+  <link rel="canonical" href="https://omnidock.org/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="OmniDock">
+  <meta property="og:url" content="https://omnidock.org/">
+  <meta property="og:title" content="OmniDock | Self-hosted Email, R2 Files & Conversion Delivery">
+  <meta property="og:description" content="Self-hosted email, Cloudflare R2 file management, Meta, LinkedIn and Google Ads conversion delivery, and visit analytics in one Cloudflare Worker.">
+  <meta property="og:image" content="https://omnidock.org/site/assets/omnidock-social-preview.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="OmniDock workspace with an email inbox and navigation for R2 files and conversions">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="OmniDock | Self-hosted Email, R2 Files & Conversion Delivery">
+  <meta name="twitter:description" content="Self-hosted email, Cloudflare R2 file management, Meta, LinkedIn and Google Ads conversion delivery, and visit analytics in one Cloudflare Worker.">
+  <meta name="twitter:image" content="https://omnidock.org/site/assets/omnidock-social-preview.png">
+  <meta name="twitter:image:alt" content="OmniDock workspace with an email inbox and navigation for R2 files and conversions">
+  <link rel="icon" href="/site/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/site/styles.css">
+  <script src="/site/main.js" type="module"></script>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "OmniDock",
+      "description": "Self-hosted email, Cloudflare R2 file management, Meta, LinkedIn and Google Ads conversion delivery, and visit analytics in one Cloudflare Worker.",
+      "url": "https://omnidock.org/",
+      "sameAs": "https://github.com/ufukayyildiz/omnidock",
+      "applicationCategory": "BusinessApplication",
+      "operatingSystem": "Cloudflare Workers",
+      "license": "https://opensource.org/licenses/MIT",
+      "isAccessibleForFree": true,
+      "image": "https://omnidock.org/site/assets/omnidock-social-preview.png"
+    }
+  </script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="system-bar"><a class="brand" href="/" aria-label="OmniDock home"><span class="brand-mark">OD</span><span>OmniDock</span></a><nav class="nav-links" aria-label="Primary"><a href="#features">Features</a><a href="#stack">Architecture</a><a href="#deploy">Deploy</a><a href="/docs/">Docs</a><a href="/demo">Live demo</a></nav><a class="repo-link" href="https://github.com/ufukayyildiz/omnidock" rel="noreferrer">GitHub ↗</a></header>
 <main id="main">
-<section class="hero section-shell" id="top"><div class="hero-copy"><p class="command-line">YOUR CLOUDFLARE OPERATIONS WORKSPACE</p><h1>Everything,<br>docked together.</h1><p class="lede">Email. Files. Conversions.<br>One workspace. One Worker.</p><p class="supporting">Run your inbox, R2 files, Meta Conversions API, LinkedIn conversions, Google Ads delivery and visit analytics from one self-hosted OmniDock app.</p><div class="hero-actions"><a class="button button-primary" href="https://github.com/ufukayyildiz/omnidock">Fork on GitHub ↗</a><a class="button button-ghost" href="/demo">Explore the demo ↗</a></div><dl class="stats-grid"><div><dt>Code</dt><dd>One public repo</dd></div><div><dt>Runtime</dt><dd>One Worker</dd></div><div><dt>Control</dt><dd>Your account</dd></div></dl></div>
+<section class="hero section-shell" id="top"><div class="hero-copy"><p class="command-line">OMNIDOCK / CLOUDFLARE OPERATIONS WORKSPACE</p><h1>Everything,<br>docked together.</h1><p class="lede">Email. Files. Conversions.<br>One workspace. One Worker.</p><p class="supporting">Run your inbox, R2 files, Meta Conversions API, LinkedIn conversions, Google Ads delivery and visit analytics from one self-hosted OmniDock app.</p><div class="hero-actions"><a class="button button-primary" href="https://github.com/ufukayyildiz/omnidock">Fork on GitHub ↗</a><a class="button button-ghost" href="/demo">Explore the demo ↗</a></div><dl class="stats-grid"><div><dt>Code</dt><dd>One public repo</dd></div><div><dt>Runtime</dt><dd>One Worker</dd></div><div><dt>Control</dt><dd>Your account</dd></div></dl></div>
 <div class="hero-visual"><div class="preview-label">OMNIDOCK / UNIFIED WORKSPACE</div><div class="screenshot-frame"><img id="product-screen" src="/site/assets/omnidock-mail.png" alt="OmniDock email workspace with the shared email, storage and conversion navigation" width="1440" height="1000" fetchpriority="high"></div><div class="hero-actions"><button class="button is-active" data-screen="mail" aria-pressed="true">Email</button><button class="button" data-screen="conversions" aria-pressed="false">Conversions</button></div><p class="supporting">Actual application screens with local demonstration data.</p></div></section>
 <section class="section-shell section" id="features"><div class="section-heading"><p class="command-line">ONE APP / EVERY MODULE</p><h2>Operate from one place.</h2><p>A consistent workstation design, shared navigation and one sign-in across your operational tools.</p></div><div class="feature-grid">
 <article class="feature-card"><span class="feature-index">01</span><h3>Email operations</h3><p>Receive through Email Routing, compose and reply, manage folders, contacts, signatures, routing rules and external IMAP/SMTP accounts.</p></article>
-<article class="feature-card"><span class="feature-index">02</span><h3>R2 files & search</h3><p>Browse buckets and folders, upload and download, preview files, search indexed content and run the document Index Engine.</p></article>
+<article class="feature-card" id="r2"><span class="feature-index">02</span><h3>R2 files & search</h3><p>Browse buckets and folders, upload and download, preview files, search indexed content and run the document Index Engine.</p></article>
 <article class="feature-card"><span class="feature-index">03</span><h3>Meta Conversions API</h3><p>Manage saved keys and pixels, connect sources, test events, deduplicate submissions and inspect actual delivery status.</p></article>
 <article class="feature-card"><span class="feature-index">04</span><h3>LinkedIn & Google Ads</h3><p>Manage provider keys, conversion actions, event mappings, web enhancement, lead delivery and conversion adjustments.</p></article>
 <article class="feature-card"><span class="feature-index">05</span><h3>Visit analytics</h3><p>Filter events by domain and inspect country, page depth, referrer, visible duration and returning visits. Save your column preferences.</p></article>

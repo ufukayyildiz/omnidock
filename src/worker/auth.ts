@@ -8,6 +8,7 @@ const encoder = new TextEncoder();
 const PASSWORD_ITERATIONS = 100_000;
 const RESET_TOKEN_BYTES = 32;
 const RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
+const RESET_REQUEST_COOLDOWN_MS = 60 * 1000;
 const SESSION_TOKEN_BYTES = 32;
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 const SESSION_COOKIE_NAME = "omnidock_session";
@@ -152,19 +153,20 @@ export async function setAdminPassword(env: RuntimeEnv, password: string): Promi
   const salt = randomSalt();
   const hash = await hashPassword(password, salt, PASSWORD_ITERATIONS);
 
-  await env.DB.prepare(
-    `INSERT INTO admin_auth (id, password_hash, password_salt, password_iterations)
-     VALUES ('primary', ?, ?, ?)
-     ON CONFLICT(id) DO UPDATE SET
-       password_hash = excluded.password_hash,
-       password_salt = excluded.password_salt,
-       password_iterations = excluded.password_iterations,
-       updated_at = CURRENT_TIMESTAMP`
-  )
-    .bind(hash, salt, PASSWORD_ITERATIONS)
-    .run();
-
-  await clearAdminSessions(env);
+  await env.DB.batch([
+    env.DB.prepare(
+      `INSERT INTO admin_auth (id, password_hash, password_salt, password_iterations)
+       VALUES ('primary', ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET
+         password_hash = excluded.password_hash,
+         password_salt = excluded.password_salt,
+         password_iterations = excluded.password_iterations,
+         reset_token_hash = NULL,
+         reset_expires_at = NULL,
+         updated_at = CURRENT_TIMESTAMP`
+    ).bind(hash, salt, PASSWORD_ITERATIONS),
+    env.DB.prepare("DELETE FROM admin_sessions")
+  ]);
 }
 
 export async function createAdminSession(env: RuntimeEnv, request: Request, password: string): Promise<string> {
@@ -237,17 +239,19 @@ export async function requestAdminPasswordReset(
 
   const token = randomResetToken();
   const tokenHash = await sha256Base64(token);
-  const expiresAt = new Date(Date.now() + RESET_TOKEN_TTL_MS).toISOString();
+  const now = Date.now();
+  const expiresAt = new Date(now + RESET_TOKEN_TTL_MS).toISOString();
+  const cooldownUntil = new Date(now + RESET_TOKEN_TTL_MS - RESET_REQUEST_COOLDOWN_MS).toISOString();
   const resetUrl = new URL("/reset", resetOrigin);
   resetUrl.searchParams.set("token", token);
 
-  await env.DB.prepare(
+  const result = await env.DB.prepare(
     `UPDATE admin_auth
      SET reset_token_hash = ?, reset_expires_at = ?, updated_at = CURRENT_TIMESTAMP
-     WHERE id = 'primary'`
-  )
-    .bind(tokenHash, expiresAt)
-    .run();
+     WHERE id = 'primary' AND admin_email = ?
+       AND (reset_expires_at IS NULL OR reset_expires_at <= ?)`
+  ).bind(tokenHash, expiresAt, normalizedEmail, cooldownUntil).run();
+  if (result.meta.changes !== 1) return;
 
   await sendPasswordResetEmail(env, record, resetUrl.toString()).catch((error) => {
     console.error("Failed to send password reset email", error);
@@ -260,23 +264,30 @@ export async function confirmAdminPasswordReset(
 ): Promise<void> {
   await ensureDatabaseSchema(env);
   const record = await getAdminAuth(env);
-  const token = input.token.trim();
-  if (!record?.reset_token_hash || !record.reset_expires_at || token.length < 24) {
+  const tokenHash = await sha256Base64(input.token.trim());
+  if (!record?.reset_token_hash || !record.reset_expires_at ||
+    Date.parse(record.reset_expires_at) <= Date.now() || !secureStringEqual(tokenHash, record.reset_token_hash)) {
     throw new ApiError(400, "invalid_reset_token", "Reset token is invalid or expired");
   }
 
-  if (Date.parse(record.reset_expires_at) < Date.now()) {
-    await clearResetToken(env);
+  validatePassword(input.password);
+  const salt = randomSalt();
+  const hash = await hashPassword(input.password, salt, PASSWORD_ITERATIONS);
+  const validReset = "id = 'primary' AND reset_token_hash = ? AND reset_expires_at > ?";
+  const now = new Date().toISOString();
+  // A D1 batch checks and consumes the token while invalidating the old sessions.
+  const [, updated] = await env.DB.batch([
+    env.DB.prepare(`DELETE FROM admin_sessions WHERE EXISTS (SELECT 1 FROM admin_auth WHERE ${validReset})`)
+      .bind(tokenHash, now),
+    env.DB.prepare(
+      `UPDATE admin_auth SET password_hash = ?, password_salt = ?, password_iterations = ?,
+       reset_token_hash = NULL, reset_expires_at = NULL, updated_at = CURRENT_TIMESTAMP
+       WHERE ${validReset}`
+    ).bind(hash, salt, PASSWORD_ITERATIONS, tokenHash, now)
+  ]);
+  if (updated.meta.changes !== 1) {
     throw new ApiError(400, "invalid_reset_token", "Reset token is invalid or expired");
   }
-
-  const tokenHash = await sha256Base64(token);
-  if (!secureStringEqual(tokenHash, record.reset_token_hash)) {
-    throw new ApiError(400, "invalid_reset_token", "Reset token is invalid or expired");
-  }
-
-  await setAdminPassword(env, input.password);
-  await clearResetToken(env);
 }
 
 function extractPassword(request: Request): string | null {
@@ -360,10 +371,6 @@ async function verifyAdminSession(env: RuntimeEnv, token: string): Promise<boole
   return secureStringEqual(tokenHash, row.token_hash);
 }
 
-async function clearAdminSessions(env: RuntimeEnv): Promise<void> {
-  await env.DB.prepare("DELETE FROM admin_sessions").run();
-}
-
 async function deleteExpiredAdminSessions(env: RuntimeEnv): Promise<void> {
   await env.DB.prepare("DELETE FROM admin_sessions WHERE expires_at <= ?").bind(new Date().toISOString()).run();
 }
@@ -386,14 +393,6 @@ async function getAdminAuth(env: RuntimeEnv): Promise<AdminAuthRow | null> {
        FROM admin_auth WHERE id = 'primary'`
     ).first<AdminAuthRow>()) ?? null
   );
-}
-
-async function clearResetToken(env: RuntimeEnv): Promise<void> {
-  await env.DB.prepare(
-    `UPDATE admin_auth
-     SET reset_token_hash = NULL, reset_expires_at = NULL, updated_at = CURRENT_TIMESTAMP
-     WHERE id = 'primary'`
-  ).run();
 }
 
 async function verifyPassword(password: string, record: AdminAuthRow): Promise<boolean> {
