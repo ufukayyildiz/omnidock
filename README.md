@@ -30,7 +30,7 @@ Node.js 22.19 or newer is required. Fork this repository and deploy your fork in
 1. Create one D1 database and one R2 bucket.
 2. Create four queues: `omnidock-deliveries`, `omnidock-deliveries-dlq`, `omnidock-ingress`, `omnidock-ingress-dlq`.
 3. Set the private build variables `OMNIDOCK_D1_DATABASE_ID` and `OMNIDOCK_R2_BUCKET_NAME`. Optional: `OMNIDOCK_D1_DATABASE_NAME`, `OMNIDOCK_EXTRA_R2_BUCKETS`, `WORKER_SCRIPT_NAME`.
-4. Add `ADMIN_PASSWORD` and `CLOUDFLARE_API_TOKEN` as Worker secrets. Set `PRIMARY_DOMAIN` to your managed mail domain. Enable Cloudflare Email Routing and Email Sending as appropriate.
+4. Add `ADMIN_PASSWORD` as a Worker secret and set `PRIMARY_DOMAIN` to your managed mail domain. Enable Cloudflare Email Routing and Email Sending as appropriate. For optional routing automation, set `CLOUDFLARE_MAIL_ZONES` to comma-separated `domain=zone_id` pairs and add a `CLOUDFLARE_API_TOKEN` restricted to those zones.
 5. Generate a random 32-byte encryption key and add it as the `ENCRYPTION_KEY` Worker secret. It must be 64 hexadecimal characters. Store it securely; changing it makes existing conversion credentials and payloads unreadable.
 6. Install, build, apply migrations and deploy using the commands below.
 7. Open the workspace, complete setup and sign in. The owner uses the owner password; managed members use their email and password in the same sign-in form.
@@ -56,7 +56,7 @@ The Worker exports `fetch`, `email`, `queue` and `scheduled` handlers. All front
 - `/welcome` previews the website on a local or management origin.
 - `/docs/`, `robots.txt`, the sitemap index and its English/image sitemaps are served by this Worker.
 - A minute cron recovers conversion deliveries. Existing email sync/index maintenance retains its fifteen-minute cadence.
-- Optional private service entrypoints support consented browser measurement and embedded conversion administration; see [migration and integration notes](docs/MIGRATION.md). They do not create another Worker.
+- Set `ENABLE_SERVICE_INTEGRATIONS=true` only when you intend to connect your own Worker to the private browser measurement or embedded administration entrypoints. See [migration and integration notes](docs/MIGRATION.md).
 
 ## Conversion API
 

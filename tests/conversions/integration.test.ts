@@ -97,6 +97,7 @@ before(async () => {
       compatibilityFlags: ['nodejs_compat'],
       bindings: {
         APP_NAME: 'OmniDock',
+        ENABLE_SERVICE_INTEGRATIONS: 'true',
         INITIAL_SETUP_ENABLED: 'true',
         META_API_VERSION: 'v26.0',
         RETENTION_DAYS: '30',
@@ -104,7 +105,7 @@ before(async () => {
         BOOTSTRAP_TOKEN: bootstrapToken,
       },
       d1Databases: { DB: 'test-db' },
-      queueProducers: { DELIVERY_QUEUE: 'test-queue' },
+      queueProducers: { DELIVERY_QUEUE: 'omnidock-deliveries' },
       serviceBindings: {
         ASSETS: async () =>
           new MFResponse('<html>Admin panel</html>', { headers: { 'Content-Type': 'text/html' } }),
@@ -478,7 +479,7 @@ test('read APIs expose no credentials and report actual aggregates', async () =>
 test('native queue handler acknowledges a durable result and cron trigger runs', async () => {
   const id = (await ingest()).body.events[0].id;
   const service = await mf.getWorker();
-  const result = await service.queue('test-queue', [
+  const result = await service.queue('omnidock-deliveries', [
     { id: 'native-message', timestamp: new Date(), attempts: 1, body: { eventId: id } },
   ]);
   assert.equal(result.outcome, 'ok');

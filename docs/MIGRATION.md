@@ -17,9 +17,8 @@ For a manual data migration, apply OmniDock's schema first, then import conversi
 ## Integrations and retirement
 
 - Server API callers keep `/api/v1/events`, but must use the unified Worker origin and a new source API key after a clean setup.
-- Queue producers must target the unified ingress queue. The private `INGRESS_QUEUE_NAME` runtime variable allows preserving a previously deployed queue name.
-- Repoint service bindings to the unified Worker. `MetaAudience` remains the private browser-collector entrypoint. It resolves allowed sources/pixels from D1 and requires explicit consent; no account-specific domains or dataset IDs are embedded in source.
-- `WorkspaceAdmin` provides optional private embedded conversion administration. The compatibility entrypoint `CondockAdmin` is an alias in the same Worker. Configure the trusted actor header and proxy prefix privately through `WORKSPACE_ACTOR_HEADER` and `WORKSPACE_BRIDGE_PREFIX`. Only service-binding calls can use this identity; HTTP callers cannot forge it with headers.
+- Private integrations require `ENABLE_SERVICE_INTEGRATIONS=true`. Queue producers must target the dedicated `omnidock-ingress` queue. `MetaAudience` resolves enabled sources and pixels and requires consent.
+- `WorkspaceAdmin` provides private embedded conversion administration. Configure the actor header and proxy prefix through `WORKSPACE_ACTOR_HEADER` and `WORKSPACE_BRIDGE_PREFIX`. The identity header is accepted on the service binding only.
 - Embedded identities start as workspace administrators. Their stored role and active status apply to conversion operations. Use the owner workspace session for owner-only management.
 - Move public-site and retired-app domains to the unified Worker only after build, auth and route checks pass. Keep public content and workspace routes distinct.
 - Stop the old Worker's cron and queue consumers, then retire its deployment. Keep any required D1 backups private. Archive the old source repository with a pointer to OmniDock; do not merge its private Git history into the public repository.

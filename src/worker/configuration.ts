@@ -26,6 +26,20 @@ export function configuredPrimaryDomain(env: RuntimeEnv): string | null {
   }
 }
 
+export function configuredCloudflareMailZones(env: RuntimeEnv): Map<string, string> {
+  const zones = new Map<string, string>();
+  for (const entry of env.CLOUDFLARE_MAIL_ZONES?.split(",") ?? []) {
+    const [domain, id, extra] = entry.trim().split("=");
+    if (extra !== undefined || !id || !/^[a-f0-9]{32}$/i.test(id.trim())) continue;
+    try {
+      zones.set(normalizeDomain(domain), id.trim().toLowerCase());
+    } catch {
+      // Ignore invalid entries without expanding the automation's scope.
+    }
+  }
+  return zones;
+}
+
 export function runtimeRequirements(env: RuntimeEnv, setupRequired: boolean): RuntimeRequirement[] {
   return [
     {
@@ -74,11 +88,11 @@ export function runtimeRequirements(env: RuntimeEnv, setupRequired: boolean): Ru
     {
       kind: "secret",
       name: "CLOUDFLARE_API_TOKEN",
-      required: true,
+      required: false,
       configured: Boolean(env.CLOUDFLARE_API_TOKEN),
       message: env.CLOUDFLARE_API_TOKEN
         ? "Cloudflare API token secret is configured."
-        : "Add CLOUDFLARE_API_TOKEN to enable Cloudflare sync and routing automation."
+        : "Optional. Add a token restricted to your OmniDock mail zones to enable Cloudflare automation."
     },
     {
       kind: "variable",
@@ -109,12 +123,10 @@ export function runtimeRequirements(env: RuntimeEnv, setupRequired: boolean): Ru
     },
     {
       kind: "variable",
-      name: "CLOUDFLARE_ACCOUNT_ID",
+      name: "CLOUDFLARE_MAIL_ZONES",
       required: false,
-      configured: Boolean(env.CLOUDFLARE_ACCOUNT_ID),
-      message: env.CLOUDFLARE_ACCOUNT_ID
-        ? "Cloudflare account id variable is configured."
-        : "Optional: add this only if your API token can access multiple accounts."
+      configured: configuredCloudflareMailZones(env).size > 0,
+      message: "Optional. List only the Cloudflare zones that OmniDock may manage."
     }
   ];
 }

@@ -1,5 +1,5 @@
 import { demoApi } from "../demo/worker";
-export { WorkspaceAdmin, CondockAdmin } from "../conversions/worker/admin-entrypoint";
+export { WorkspaceAdmin } from "../conversions/worker/admin-entrypoint";
 export { MetaAudience } from "../conversions/worker/audience-entrypoint";
 import website from "../../website/src/worker";
 import { conversionEnv, conversionRequest } from "../conversions/worker/workspace";
@@ -76,8 +76,12 @@ export default {
 
   async queue(batch: MessageBatch<unknown>, env: Env): Promise<void> {
     const runtimeEnv = conversionEnv(env as RuntimeEnv);
-    if (batch.queue === (runtimeEnv.INGRESS_QUEUE_NAME || 'omnidock-ingress')) await consumeIngress(batch, runtimeEnv);
-    else await consume(batch as MessageBatch<{ eventId: string }>, runtimeEnv);
+    if (batch.queue === 'omnidock-deliveries') {
+      await consume(batch as MessageBatch<{ eventId: string }>, runtimeEnv);
+    }
+    if (batch.queue === 'omnidock-ingress' && runtimeEnv.ENABLE_SERVICE_INTEGRATIONS === 'true') {
+      await consumeIngress(batch, runtimeEnv);
+    }
   },
 
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {

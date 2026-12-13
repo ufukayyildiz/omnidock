@@ -9,6 +9,7 @@ import type { SessionUser } from './types';
 /** Trusted service bindings only. Public HTTP headers never create this identity. */
 export class WorkspaceAdmin extends WorkerEntrypoint<RuntimeEnv> {
   async fetch(request: Request): Promise<Response> {
+    if (this.env.ENABLE_SERVICE_INTEGRATIONS !== 'true') return json({ error: 'Not found.' }, 404);
     const url = new URL(request.url), env = conversionEnv(this.env);
     const actor = request.headers.get(env.WORKSPACE_ACTOR_HEADER || 'x-workspace-admin-id') || '';
     if (!actor || actor.length > 128) return json({ error: 'Verified workspace identity required.' }, 403);
@@ -41,5 +42,3 @@ export class WorkspaceAdmin extends WorkerEntrypoint<RuntimeEnv> {
     } catch (error) { return json({error:error instanceof HttpError?error.message:'Workspace unavailable.'},error instanceof HttpError?error.status:500); }
   }
 }
-// Compatibility name for existing service bindings. No separate Worker is deployed.
-export class CondockAdmin extends WorkspaceAdmin {}

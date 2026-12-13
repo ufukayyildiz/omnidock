@@ -1,3 +1,4 @@
+import { configuredCloudflareMailZones } from "./configuration";
 import {
   createMailboxForDomain,
   getDomainById,
@@ -13,21 +14,12 @@ type CloudflareEnvelope<T> = {
   errors: { code: number; message: string }[];
   messages: string[];
   result: T;
-  result_info?: {
-    page: number;
-    total_pages: number;
-  };
 };
 
 type CloudflareZone = {
   id: string;
   name: string;
   status?: string;
-};
-
-type CloudflareAccount = {
-  id: string;
-  name: string;
 };
 
 type RoutingStatus = {
@@ -55,64 +47,42 @@ export async function syncCloudflareInventory(env: RuntimeEnv): Promise<{
   domains: number;
   warnings: string[];
 }> {
-  requireCloudflareConfig(env);
-
+  const zones = requireCloudflareConfig(env);
   const warnings: string[] = [];
-  const accountId = await resolveAccountId(env);
-  const zones = await listZones(env, accountId);
-  const accountSending = await listAccountSendingDomains(env, accountId).catch((error: unknown) => {
-    warnings.push(readErrorMessage(error));
-    return [];
-  });
-  const sendingByDomain = new Map(
-    accountSending
-      .map((item) => [domainName(item), isActiveSending(item)] as const)
-      .filter(([domain]) => Boolean(domain))
-  );
-
-  let count = 0;
   const syncedAt = new Date().toISOString();
+  const scriptName = env.WORKER_SCRIPT_NAME?.trim() || "omnidock";
+  let count = 0;
 
-  for (const zone of zones) {
-    const routing = await getRoutingStatus(env, zone.id).catch((error: unknown) => {
-      warnings.push(`${zone.name}: ${readErrorMessage(error)}`);
+  for (const [domain, zoneId] of zones) {
+    const zone = await verifiedMailZone(env, domain, zoneId).catch((error: unknown) => {
+      warnings.push(`${domain}: ${readErrorMessage(error)}`);
       return null;
     });
-    const rules = await listRoutingRules(env, zone.id).catch(() => []);
-    const zoneSending = await listZoneSendingDomains(env, zone.id).catch(() => []);
+    if (!zone) continue;
 
-    for (const item of zoneSending) {
-      const sendingDomain = domainName(item);
-      if (sendingDomain) {
-        sendingByDomain.set(sendingDomain, isActiveSending(item));
-      }
-    }
-
-    const catchAll = rules.find((rule) => {
-      const name = rule.name?.toLowerCase() ?? "";
-      return name.includes("catch") || rule.matchers?.some((matcher) => matcher.type === "all");
-    });
+    const [routing, rules, sendingDomains] = await Promise.all([
+      getRoutingStatus(env, zone.id).catch((error: unknown) => {
+        warnings.push(`${domain}: ${readErrorMessage(error)}`);
+        return null;
+      }),
+      listRoutingRules(env, zone.id).catch(() => []),
+      listZoneSendingDomains(env, zone.id).catch(() => [])
+    ]);
+    const catchAll = rules.find((rule) =>
+      rule.matchers?.some((matcher) => matcher.type === "all") &&
+      rule.actions?.some((action) => action.type === "worker" && action.value?.includes(scriptName))
+    );
+    const sendingEnabled = sendingDomains.some((item) => domainName(item) === domain && isActiveSending(item));
 
     await upsertDomain(env, {
-      domain: zone.name,
+      domain,
       zoneId: zone.id,
       source: "cloudflare",
-      sendingEnabled: sendingByDomain.get(zone.name) ?? false,
+      sendingEnabled,
       routingEnabled: isActiveRouting(routing),
       catchAllEnabled: catchAll?.enabled === true,
       workerRuleId: catchAll?.id ?? null,
       status: zone.status ?? "cloudflare-zone",
-      syncedAt
-    });
-    count += 1;
-  }
-
-  for (const [domain, sendingEnabled] of sendingByDomain) {
-    await upsertDomain(env, {
-      domain,
-      source: "cloudflare",
-      sendingEnabled,
-      status: sendingEnabled ? "verified-sending" : "sending-pending",
       syncedAt
     });
     count += 1;
@@ -126,18 +96,16 @@ export async function enableCatchAllForDomain(
   env: RuntimeEnv,
   domainId: string
 ): Promise<{ ruleId: string | null }> {
-  requireCloudflareConfig(env);
+  const zones = requireCloudflareConfig(env);
   const scriptName = workerScriptName(env);
 
   const domain = await getDomainById(env, domainId);
   if (!domain) {
     throw new ApiError(404, "domain_not_found", "Domain not found");
   }
-  if (!domain.zone_id) {
-    throw new ApiError(400, "zone_missing", "Domain does not have a Cloudflare zone id");
-  }
+  const zone = await verifiedMailZone(env, domain.domain, zones.get(domain.domain));
 
-  const result = await cfRequest<RoutingRule>(env, `/zones/${domain.zone_id}/email/routing/rules/catch_all`, {
+  const result = await cfRequest<RoutingRule>(env, `/zones/${zone.id}/email/routing/rules/catch_all`, {
     method: "PUT",
     body: JSON.stringify({
       name: "OmniDock catch-all",
@@ -149,7 +117,7 @@ export async function enableCatchAllForDomain(
 
   await upsertDomain(env, {
     domain: domain.domain,
-    zoneId: domain.zone_id,
+    zoneId: zone.id,
     source: domain.source,
     sendingEnabled: domain.sending_enabled === 1,
     routingEnabled: true,
@@ -187,7 +155,7 @@ export async function enableRoutingForMailbox(
   env: RuntimeEnv,
   mailboxId: string
 ): Promise<{ ruleId: string | null }> {
-  requireCloudflareConfig(env);
+  const zones = requireCloudflareConfig(env);
   const scriptName = workerScriptName(env);
 
   const mailbox = await getMailboxById(env, mailboxId);
@@ -203,19 +171,17 @@ export async function enableRoutingForMailbox(
   if (!domain) {
     throw new ApiError(404, "domain_not_found", "Domain not found");
   }
-  if (!domain.zone_id) {
-    throw new ApiError(400, "zone_missing", "Domain does not have a Cloudflare zone id");
-  }
+  const zone = await verifiedMailZone(env, domain.domain, zones.get(domain.domain));
 
   const existing = findMailboxRule(
-    await listRoutingRules(env, domain.zone_id).catch(() => []),
+    await listRoutingRules(env, zone.id).catch(() => []),
     mailbox.address,
     scriptName
   );
 
   const rule =
     existing ??
-    (await cfRequest<RoutingRule>(env, `/zones/${domain.zone_id}/email/routing/rules`, {
+    (await cfRequest<RoutingRule>(env, `/zones/${zone.id}/email/routing/rules`, {
       method: "POST",
       body: JSON.stringify({
         name: `OmniDock ${mailbox.address}`,
@@ -229,7 +195,7 @@ export async function enableRoutingForMailbox(
   await markMailboxRouting(env, mailbox.id, ruleId);
   await upsertDomain(env, {
     domain: domain.domain,
-    zoneId: domain.zone_id,
+    zoneId: zone.id,
     source: domain.source,
     sendingEnabled: domain.sending_enabled === 1,
     routingEnabled: true,
@@ -243,22 +209,15 @@ export async function enableRoutingForMailbox(
   return { ruleId };
 }
 
-async function listZones(env: RuntimeEnv, accountId: string): Promise<CloudflareZone[]> {
-  const zones: CloudflareZone[] = [];
-  let page = 1;
-  let totalPages = 1;
-
-  do {
-    const envelope = await cfEnvelope<CloudflareZone[]>(
-      env,
-      `/zones?account.id=${encodeURIComponent(accountId)}&per_page=50&page=${page}`
-    );
-    zones.push(...envelope.result);
-    totalPages = envelope.result_info?.total_pages ?? 1;
-    page += 1;
-  } while (page <= totalPages);
-
-  return zones;
+async function verifiedMailZone(env: RuntimeEnv, domain: string, zoneId?: string): Promise<CloudflareZone> {
+  if (!zoneId) {
+    throw new ApiError(403, "cloudflare_zone_out_of_scope", "Domain is not configured for Cloudflare automation.");
+  }
+  const zone = await cfRequest<CloudflareZone>(env, `/zones/${zoneId}`);
+  if (zone.id !== zoneId || zone.name.toLowerCase() !== domain) {
+    throw new ApiError(409, "cloudflare_zone_mismatch", "The configured Cloudflare zone does not match the mail domain.");
+  }
+  return zone;
 }
 
 async function getRoutingStatus(env: RuntimeEnv, zoneId: string): Promise<RoutingStatus> {
@@ -267,10 +226,6 @@ async function getRoutingStatus(env: RuntimeEnv, zoneId: string): Promise<Routin
 
 async function listRoutingRules(env: RuntimeEnv, zoneId: string): Promise<RoutingRule[]> {
   return cfRequest<RoutingRule[]>(env, `/zones/${zoneId}/email/routing/rules`);
-}
-
-async function listAccountSendingDomains(env: RuntimeEnv, accountId: string): Promise<SendingDomain[]> {
-  return cfRequest<SendingDomain[]>(env, `/accounts/${accountId}/email/sending/domains`);
 }
 
 async function listZoneSendingDomains(env: RuntimeEnv, zoneId: string): Promise<SendingDomain[]> {
@@ -289,6 +244,7 @@ async function cfEnvelope<T>(
 ): Promise<CloudflareEnvelope<T>> {
   const response = await fetch(`https://api.cloudflare.com/client/v4${path}`, {
     ...init,
+    redirect: "manual",
     headers: {
       authorization: `Bearer ${env.CLOUDFLARE_API_TOKEN}`,
       "content-type": "application/json",
@@ -310,7 +266,7 @@ async function cfEnvelope<T>(
   return envelope;
 }
 
-function requireCloudflareConfig(env: RuntimeEnv): void {
+function requireCloudflareConfig(env: RuntimeEnv): Map<string, string> {
   if (!env.CLOUDFLARE_API_TOKEN) {
     throw new ApiError(
       428,
@@ -318,6 +274,11 @@ function requireCloudflareConfig(env: RuntimeEnv): void {
       "Cloudflare automation is not configured. Add CLOUDFLARE_API_TOKEN as a Worker secret to enable sync and routing rules."
     );
   }
+  const zones = configuredCloudflareMailZones(env);
+  if (zones.size === 0) {
+    throw new ApiError(428, "cloudflare_mail_zones_missing", "Configure CLOUDFLARE_MAIL_ZONES before enabling Cloudflare automation.");
+  }
+  return zones;
 }
 
 function workerScriptName(env: RuntimeEnv): string {
@@ -330,47 +291,6 @@ function workerScriptName(env: RuntimeEnv): string {
     );
   }
   return scriptName;
-}
-
-async function resolveAccountId(env: RuntimeEnv): Promise<string> {
-  const configured = env.CLOUDFLARE_ACCOUNT_ID?.trim();
-  if (configured && !configured.startsWith("replace-")) {
-    return configured;
-  }
-
-  const accounts = await listAccounts(env);
-  if (accounts.length === 1) {
-    return accounts[0].id;
-  }
-
-  if (accounts.length === 0) {
-    throw new ApiError(
-      500,
-      "cloudflare_account_missing",
-      "Cloudflare API token cannot list any accounts. Add Account read permission or set CLOUDFLARE_ACCOUNT_ID as a Worker variable."
-    );
-  }
-
-  throw new ApiError(
-    400,
-    "cloudflare_account_ambiguous",
-    `Cloudflare API token can access ${accounts.length} accounts. Set CLOUDFLARE_ACCOUNT_ID as a Worker variable to choose one.`
-  );
-}
-
-async function listAccounts(env: RuntimeEnv): Promise<CloudflareAccount[]> {
-  const accounts: CloudflareAccount[] = [];
-  let page = 1;
-  let totalPages = 1;
-
-  do {
-    const envelope = await cfEnvelope<CloudflareAccount[]>(env, `/accounts?per_page=50&page=${page}`);
-    accounts.push(...envelope.result);
-    totalPages = envelope.result_info?.total_pages ?? 1;
-    page += 1;
-  } while (page <= totalPages);
-
-  return accounts;
 }
 
 function domainName(input: SendingDomain): string {

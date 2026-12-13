@@ -114,12 +114,6 @@ function mergeCloudflareBindings(config, bindings) {
     preserved.push("DB");
   }
 
-  const ingress = bindings.find(binding => binding.type === 'plain_text' && binding.name === 'INGRESS_QUEUE_NAME' && binding.text);
-  if (ingress && Array.isArray(config.queues?.consumers)) {
-    config.vars = { ...config.vars, INGRESS_QUEUE_NAME: ingress.text };
-    config.queues.consumers = config.queues.consumers.map(consumer => consumer.queue === 'omnidock-ingress' ? { ...consumer, queue: ingress.text, dead_letter_queue: ingress.text + '-dlq' } : consumer);
-  }
-
   const r2Bindings = bindings.filter((binding) => binding.type === "r2_bucket" && binding.name && binding.bucket_name);
   for (const r2 of r2Bindings) {
     upsertR2Bucket(config, {

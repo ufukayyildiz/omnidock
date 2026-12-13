@@ -13,7 +13,7 @@ import {
   requireAdmin,
   setAdminPassword
 } from "./auth";
-import { configuredAdminPassword, configuredPrimaryDomain, runtimeRequirements } from "./configuration";
+import { configuredAdminPassword, configuredCloudflareMailZones, configuredPrimaryDomain, runtimeRequirements } from "./configuration";
 import {
   createMailboxAndRoutingRule,
   enableCatchAllForDomain,
@@ -120,7 +120,7 @@ export async function handleApi(
         ...setup,
         configurationReady: requirements.every((item) => item.configured || !item.required),
         requirements,
-        primaryDomain: configuredPrimaryDomain(env),
+        primaryDomain: setup.setupRequired ? configuredPrimaryDomain(env) : null,
         passwordFromSecret: Boolean(configuredAdminPassword(env))
       });
     }
@@ -237,10 +237,14 @@ export async function handleApi(
         getStats(env),
         listThreads(env, { folder: "inbox" })
       ]);
+      const managedZones = configuredCloudflareMailZones(env);
+      const primaryDomain = configuredPrimaryDomain(env);
       return json({
         ok: true,
         managementHost: env.MANAGEMENT_HOST || url.host,
-        domains,
+        domains: domains.filter(domain =>
+          domain.source !== "cloudflare" || domain.domain === primaryDomain || managedZones.has(domain.domain)
+        ),
         mailboxes,
         contacts,
         signatures,

@@ -4,13 +4,13 @@ export type RuntimeEnv = Env & {
   LEGACY_HOST_REDIRECTS?: string;
   WORKSPACE_ACTOR_HEADER?: string;
   WORKSPACE_BRIDGE_PREFIX?: string;
+  ENABLE_SERVICE_INTEGRATIONS?: string;
   ENCRYPTION_KEY?: string;
   META_API_VERSION?: string;
   RETENTION_DAYS?: string;
-  INGRESS_QUEUE_NAME?: string;
   AI?: Ai;
-  CLOUDFLARE_ACCOUNT_ID?: string;
   CLOUDFLARE_API_TOKEN?: string;
+  CLOUDFLARE_MAIL_ZONES?: string;
   DB: D1Database;
   DOMAINS?: string;
   ENABLE_DEV_SEED?: string;
