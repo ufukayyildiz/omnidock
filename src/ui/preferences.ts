@@ -1,7 +1,8 @@
-import { isDemoMode } from './workspace-context';
-
 function preferenceKey(key: string): string {
-  return isDemoMode ? 'demo.' + key : key;
+  const configuredBase = typeof document === 'undefined' ? '' : document.querySelector<HTMLMetaElement>('meta[name="omnidock-demo-base"]')?.content;
+  const base = configuredBase && /^\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+$/.test(configuredBase) ? configuredBase : '/demo';
+  const demo = typeof location !== 'undefined' && (location.pathname === base || location.pathname.startsWith(base + '/'));
+  return demo ? 'demo.' + key : key;
 }
 
 export const DEFAULT_REFRESH_INTERVAL_SECONDS = 10;

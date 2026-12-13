@@ -1,5 +1,5 @@
 import { WorkspaceSelect as CustomSelect, type SelectOption } from "./WorkspaceSelect";
-import { demoExitPath, isDemoMode } from "./workspace-context";
+import { exitDemo, isDemoMode } from "./workspace-context";
 import { lazy, Suspense } from "react";
 import { ConversionNavigation, conversionTitle, isConversionView, type ConversionView } from "../conversions/client/Navigation";
 const ConversionWorkspace = lazy(() => import("../conversions/client/Workspace"));
@@ -831,7 +831,7 @@ function AppContent() {
   }
 
   function lock() {
-    if (isDemoMode) { window.location.assign(demoExitPath); return; }
+    if (isDemoMode) { exitDemo(); return; }
     void logout().catch(() => undefined);
     sessionCheckRef.current = true;
     setAuthenticated(false);
@@ -1317,7 +1317,7 @@ function LoginScreen({
     <main className="login-shell">
       <form className="login-box" onSubmit={onSubmit}>
         <div className="brand-block">
-          <img src="/omnidock-mark.svg" alt="" />
+          <img src={import.meta.env.BASE_URL + "omnidock-mark.svg"} alt="" />
           <div>
             <h1>OmniDock</h1>
             <p>{window.location.host || "Cloudflare Workers"}</p>
@@ -1387,7 +1387,7 @@ function ConfigurationScreen({
     <main className="login-shell">
       <section className="login-box configuration-box">
         <div className="brand-block">
-          <img src="/omnidock-mark.svg" alt="" />
+          <img src={import.meta.env.BASE_URL + "omnidock-mark.svg"} alt="" />
           <div>
             <h1>OmniDock</h1>
             <p>{window.location.host || "Cloudflare Workers"}</p>
@@ -1512,7 +1512,7 @@ function SetupScreen({
     <main className="login-shell">
       <form className="login-box" onSubmit={submit}>
         <div className="brand-block">
-          <img src="/omnidock-mark.svg" alt="" />
+          <img src={import.meta.env.BASE_URL + "omnidock-mark.svg"} alt="" />
           <div>
             <h1>OmniDock</h1>
             <p>{window.location.host || "Cloudflare Workers"}</p>
@@ -1659,7 +1659,7 @@ function ResetRequestScreen({
     <main className="login-shell">
       <form className="login-box" onSubmit={submit}>
         <div className="brand-block">
-          <img src="/omnidock-mark.svg" alt="" />
+          <img src={import.meta.env.BASE_URL + "omnidock-mark.svg"} alt="" />
           <div>
             <h1>OmniDock</h1>
             <p>{window.location.host || "Cloudflare Workers"}</p>
@@ -1721,7 +1721,7 @@ function ResetConfirmScreen({
     <main className="login-shell">
       <form className="login-box" onSubmit={submit}>
         <div className="brand-block">
-          <img src="/omnidock-mark.svg" alt="" />
+          <img src={import.meta.env.BASE_URL + "omnidock-mark.svg"} alt="" />
           <div>
             <h1>OmniDock</h1>
             <p>{window.location.host || "Cloudflare Workers"}</p>
@@ -1779,7 +1779,7 @@ function AuthStatusScreen({
     <main className="login-shell">
       <section className="login-box">
         <div className="brand-block">
-          <img src="/omnidock-mark.svg" alt="" />
+          <img src={import.meta.env.BASE_URL + "omnidock-mark.svg"} alt="" />
           <div>
             <h1>OmniDock</h1>
             <p>{window.location.host || "Cloudflare Workers"}</p>
@@ -1811,7 +1811,7 @@ function AuthGate({
     <main className="login-shell">
       <section className="login-box">
         <div className="brand-block">
-          <img src="/omnidock-mark.svg" alt="" />
+          <img src={import.meta.env.BASE_URL + "omnidock-mark.svg"} alt="" />
           <div>
             <h1>OmniDock</h1>
             <p>{window.location.host || "Cloudflare Workers"}</p>
@@ -1993,7 +1993,7 @@ function Sidebar({
   return (
     <aside id="workspace-navigation" className="sidebar" aria-label="Workspace navigation">
       <div className="brand-row">
-        <img src="/omnidock-mark.svg" alt="" />
+        <img src={import.meta.env.BASE_URL + "omnidock-mark.svg"} alt="" />
         <div>
           <strong>OmniDock</strong>
           <span>OPERATIONS WORKSPACE</span>

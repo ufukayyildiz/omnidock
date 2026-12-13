@@ -16,6 +16,6 @@ const workspace = <React.Suspense fallback={<div>Loading workspace…</div>}>{do
 
 createRoot(root).render(
   <React.StrictMode>
-    {isDemoMode ? <div className="demo-root"><aside className="demo-banner" aria-label="Public demonstration"><div><strong>PUBLIC DEMO</strong><span>Fictional data · Read-only · No email or events are sent</span></div><a href={demoExitPath}>About OmniDock ↗</a></aside>{workspace}</div> : workspace}
+    {isDemoMode ? <div className="demo-root"><aside className="demo-banner" aria-label="Public demonstration"><div><strong>PUBLIC DEMO</strong><span>Fictional data · Read-only · No email or events are sent</span></div><a href={demoExitPath} target="_top">About OmniDock ↗</a></aside>{workspace}</div> : workspace}
   </React.StrictMode>
 );

@@ -7,6 +7,11 @@ export const demoBasePath = localMetaPath('omnidock-demo-base', '/demo');
 export const demoExitPath = localMetaPath('omnidock-demo-exit', '/');
 export const isDemoMode = typeof location !== 'undefined' && (location.pathname === demoBasePath || location.pathname.startsWith(demoBasePath + '/'));
 
+export function exitDemo(): void {
+  if (window.top && window.top !== window) window.top.location.href = demoExitPath;
+  else window.location.assign(demoExitPath);
+}
+
 export function workspaceApiPath(path: string): string {
   return isDemoMode && path.startsWith('/api/') ? demoBasePath + path : path;
 }
