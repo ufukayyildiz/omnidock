@@ -2,7 +2,7 @@
 
 **Email, R2 files, conversion delivery and visit analytics in one self-hosted Cloudflare Worker.**
 
-[Website](https://omnidock.org) · [Public demo](https://omnidock.org/demo) · [Documentation](https://omnidock.org/docs/) · [Conversion setup](https://omnidock.org/docs/conversions/) · [Migration](docs/MIGRATION.md) · [Security](SECURITY.md)
+[Website](https://omnidock.org) · [Public demo](https://brixyazilim.com/tools/omnidock#demo) · [Documentation](https://omnidock.org/docs/) · [Conversion setup](https://omnidock.org/docs/conversions/) · [Migration](docs/MIGRATION.md) · [Security](SECURITY.md)
 
 OmniDock combines email operations, R2 file management and the conversion delivery engine previously developed as Dockzon. The application, public website and documentation live in this public repository and deploy through **one Worker**. There is one workspace, one sign-in and one build.
 
