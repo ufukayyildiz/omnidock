@@ -12,6 +12,7 @@ export type RuntimeEnv = Env & {
   CLOUDFLARE_API_TOKEN?: string;
   CLOUDFLARE_MAIL_ZONES?: string;
   DB: D1Database;
+  DELIVERY_QUEUE: Queue;
   DOMAINS?: string;
   ENABLE_DEV_SEED?: string;
   EMAIL: SendEmail;

@@ -38,7 +38,7 @@ test('public deployment exposes fictional demo and docs with only static assets'
     assert.equal(xml.headers.get('content-type'), 'application/xml; charset=utf-8');
     assert.equal(xml.headers.has('content-security-policy'), false);
     assert.equal(outbound, 0);
-    const config = JSON.parse(await readFile('wrangler.public.jsonc', 'utf8'));
+    const config = JSON.parse(await readFile('wrangler.jsonc', 'utf8'));
     for (const key of ['d1_databases', 'r2_buckets', 'send_email', 'ai', 'queues', 'services', 'vars']) {
       assert.equal(Object.hasOwn(config, key), false, key);
     }

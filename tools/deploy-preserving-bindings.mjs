@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
+import { assertPublicDeployConfig } from "./public-deploy-config.mjs";
 
 const CONFIG_PATH = process.env.OMNIDOCK_CONFIG_PATH?.trim() || "wrangler.jsonc";
 const GENERATED_CONFIG_PATH = ".wrangler.omnidock.generated.jsonc";
@@ -9,6 +10,13 @@ const PLACEHOLDER_R2_BUCKET = "omnidock-mail";
 const RESERVED_R2_BINDINGS = new Set(["ASSETS", "DB", "EMAIL", "MAIL_BUCKET"]);
 
 const baseConfig = readJsonc(CONFIG_PATH);
+if (baseConfig.main === "src/worker/public.ts") {
+  assertPublicDeployConfig(baseConfig);
+  const args = ["wrangler", "deploy", "--config", CONFIG_PATH];
+  if (envFlag("OMNIDOCK_DEPLOY_DRY_RUN")) args.push("--dry-run");
+  const result = spawnSync("npx", args, { stdio: "inherit" });
+  process.exit(result.status ?? 1);
+}
 const generatedConfig = structuredClone(baseConfig);
 generatedConfig.keep_vars = true;
 

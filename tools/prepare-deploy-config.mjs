@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { assertPublicDeployConfig } from "./public-deploy-config.mjs";
 
 const CONFIG_PATH = envValue("OMNIDOCK_CONFIG_PATH") || "wrangler.jsonc";
 const PLACEHOLDER_D1_ID = "00000000-0000-0000-0000-000000000000";
@@ -11,6 +12,11 @@ const r2BucketName = envValue("OMNIDOCK_R2_BUCKET_NAME");
 const extraR2Buckets = parseExtraR2Buckets(envValue("OMNIDOCK_EXTRA_R2_BUCKETS"));
 
 const config = readJsonc(CONFIG_PATH);
+if (config.main === "src/worker/public.ts") {
+  assertPublicDeployConfig(config);
+  console.log("OmniDock public build ignores private resource environment variables.");
+  process.exit(0);
+}
 let changed = false;
 
 if (d1DatabaseId && d1DatabaseId !== PLACEHOLDER_D1_ID) {

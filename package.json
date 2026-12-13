@@ -31,19 +31,21 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "dev:worker": "wrangler dev",
+    "dev:worker": "wrangler dev --config wrangler.selfhost.jsonc",
     "build": "node tools/prepare-deploy-config.mjs && node tools/validate-deploy-config.mjs && npm run types && tsc --noEmit && vite build",
     "check": "npm run types && tsc --noEmit",
     "test:attachment-limits": "node --experimental-strip-types --test tools/attachment-limits.test.mjs",
     "test:junk-classifier": "node --experimental-strip-types --test tools/junk-classifier.test.mjs",
     "deploy": "npm run build && node tools/deploy-preserving-bindings.mjs",
-    "deploy:public": "npm run build && wrangler deploy --config wrangler.public.jsonc",
-    "deploy:with-migrations": "npm run build && npm run db:migrate:remote && node tools/deploy-preserving-bindings.mjs",
+    "deploy:public": "npm run deploy",
+    "deploy:with-migrations": "npm run deploy:selfhost",
     "types": "wrangler types",
-    "db:migrate:local": "wrangler d1 migrations apply DB --local",
-    "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local --config wrangler.selfhost.jsonc",
+    "db:migrate:remote": "wrangler d1 migrations apply DB --remote --config wrangler.selfhost.jsonc",
     "test": "node --experimental-strip-types --test tools/*.test.mjs && npm run test:conversions",
-    "test:conversions": "node --import tsx --test tests/conversions/*.test.ts"
+    "test:conversions": "node --import tsx --test tests/conversions/*.test.ts",
+    "dev:public": "wrangler dev",
+    "deploy:selfhost": "OMNIDOCK_CONFIG_PATH=wrangler.selfhost.jsonc npm run deploy"
   },
   "cloudflare": {
     "label": "OmniDock",

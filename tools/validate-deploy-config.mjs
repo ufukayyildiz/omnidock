@@ -1,9 +1,14 @@
 import fs from "node:fs";
+import { assertPublicDeployConfig } from "./public-deploy-config.mjs";
 
 const PLACEHOLDER_D1_ID = "00000000-0000-0000-0000-000000000000";
 const PLACEHOLDER_R2_BUCKET = "omnidock-mail";
 
-const config = readJsonc("wrangler.jsonc");
+const config = readJsonc(process.env.OMNIDOCK_CONFIG_PATH?.trim() || "wrangler.jsonc");
+if (config.main === "src/worker/public.ts") {
+  assertPublicDeployConfig(config);
+  process.exit(0);
+}
 const warnings = [];
 
 const d1 = Array.isArray(config.d1_databases) ? config.d1_databases.find((item) => item.binding === "DB") : null;

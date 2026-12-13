@@ -25,7 +25,14 @@ OmniDock combines email operations, R2 file management and the conversion delive
 
 ## Quick start
 
-Node.js 22.19 or newer is required. Fork this repository and deploy your fork into your own Cloudflare account.
+Node.js 22.19 or newer is required. The default deployment serves only the website and fictional demo, with the `ASSETS` binding. It does not read private build variables or preserve old resource bindings.
+
+```sh
+npm ci
+npm run deploy
+```
+
+For a private workspace, fork this repository and explicitly select `wrangler.selfhost.jsonc` in your own Cloudflare account. This template uses the separate Worker name `omnidock-selfhost`.
 
 1. Create one D1 database and one R2 bucket.
 2. Create four queues: `omnidock-deliveries`, `omnidock-deliveries-dlq`, `omnidock-ingress`, `omnidock-ingress-dlq`.
@@ -38,20 +45,18 @@ Node.js 22.19 or newer is required. Fork this repository and deploy your fork in
 
 ```sh
 npm ci
-npm run build
-npm run db:migrate:remote
-node tools/deploy-preserving-bindings.mjs
+npm run deploy:selfhost
 ```
 
-Cloudflare Workers Builds: build command `npm run build`; deploy command `node tools/deploy-preserving-bindings.mjs`. The deploy script applies D1 migrations before uploading a production version. It preserves existing resource bindings using private build configuration or the existing Worker settings. Do not replace it with a bare deploy command on updates.
+Public builds use `npm run build` and `npx wrangler deploy`. For private installations only, set `OMNIDOCK_CONFIG_PATH=wrangler.selfhost.jsonc` for both the build and deploy commands. The private deploy script applies D1 migrations and preserves the explicitly selected installation's resource bindings. Public builds ignore legacy D1/R2 environment variables and never query existing Worker settings.
 
 `DB`, `MAIL_BUCKET`, `EMAIL`, `ASSETS` and `DELIVERY_QUEUE` are the runtime bindings. Additional R2 buckets and Workers AI are supported. The public template contains no account IDs, database IDs, private bucket names, private hostnames or production credentials.
 
 ## One Worker, including the website
 
-The Worker exports `fetch`, `email`, `queue` and `scheduled` handlers. All frontend assets are built into `dist/client`; public website assets live under `/site/`.
+The default public Worker exports only `fetch`. The explicitly selected private workspace exports `fetch`, `email`, `queue` and `scheduled` handlers. All frontend assets are built into `dist/client`; public website assets live under `/site/`.
 
-- The workspace opens at `/app` (or `/` on a dedicated management hostname).
+- In a private installation, the workspace opens at `/app` (or `/` on a dedicated management hostname).
 - Set `PUBLIC_SITE_HOST` to the hostname that should serve the marketing homepage at `/`. The same hostname serves the application at `/app` and its APIs under `/api/`.
 - `/welcome` previews the website on a local or management origin.
 - `/docs/`, `robots.txt`, the sitemap index and its English/image sitemaps are served by this Worker.
@@ -84,7 +89,7 @@ Replace the timestamp with the actual event time. Use real visitor context and a
 
 ## Development and verification
 
-Use a private local configuration for real D1/R2 bindings. Never commit `.dev.vars`, production exports or generated deployment configurations.
+Use `npm run dev:public` for the public website/demo. For private development, use a private local configuration based on `wrangler.selfhost.jsonc` for real D1/R2 bindings. Never commit `.dev.vars`, production exports or generated deployment configurations.
 
 ```sh
 npm run db:migrate:local
@@ -110,6 +115,6 @@ MIT licensed. Your fork, data and Cloudflare infrastructure remain yours.
 
 ## Public demo
 
-`npm run deploy:public` deploys the website and fictional demo through `wrangler.public.jsonc`. This entrypoint declares only the `ASSETS` binding. Remove any existing secrets, queue consumers and email routing rules when converting an existing private installation. Private storage remains in the Cloudflare account after detaching its bindings.
+`npm run deploy` (or `npm run deploy:public`) deploys the website and fictional demo through the default `wrangler.jsonc`. This entrypoint declares only the `ASSETS` binding. When converting an existing private installation, detach its secrets, queue consumers and email routing rules as well. A code upload cannot remove every account-level route or inherited secret by itself. Private storage remains in the Cloudflare account after detaching its bindings.
 
 `/demo` opens the real workspace without sign-in, using fictional mail, contacts, files and conversion data. All API calls are scoped to `/demo/api/`; this handler receives no D1, R2, email, queue or secret bindings. It rejects mutations, never creates a session, and does not send email or advertising events. Demo preferences use a separate browser-storage namespace. The demo lives in the same repository and Worker and has a permanent fictional-data/read-only banner.

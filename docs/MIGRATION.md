@@ -6,7 +6,7 @@ The former conversion application is now part of OmniDock. There is one public s
 
 Preserve the existing `DB`, `MAIL_BUCKET`, additional R2 bindings, secrets and Email Routing targets. Apply migrations 0015–0020 to the existing OmniDock D1 database. They add conversion tables and use `conversion_audit_log` to avoid colliding with email audit records. They do not remove email records.
 
-Create the queues named in `wrangler.jsonc`. Set a fresh `ENCRYPTION_KEY` secret for a clean conversion installation. Existing email authentication remains valid. Manage source websites and provider connections from the unified menu.
+For a private installation, explicitly select `wrangler.selfhost.jsonc` and create the queues it names. The default `wrangler.jsonc` serves only the public website and fictional demo. Set a fresh `ENCRYPTION_KEY` secret for a clean conversion installation. Existing email authentication remains valid. Manage source websites and provider connections from the unified menu.
 
 ## Existing conversion installations
 
