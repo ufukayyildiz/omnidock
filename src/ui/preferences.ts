@@ -1,5 +1,7 @@
+import { isDemoMode } from './workspace-context';
+
 function preferenceKey(key: string): string {
-  return typeof location !== 'undefined' && /^\/demo(?:\/|$)/.test(location.pathname) ? 'demo.' + key : key;
+  return isDemoMode ? 'demo.' + key : key;
 }
 
 export const DEFAULT_REFRESH_INTERVAL_SECONDS = 10;

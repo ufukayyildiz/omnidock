@@ -1,4 +1,4 @@
-import { isDemoMode } from "./workspace-context";
+import { demoExitPath, isDemoMode } from "./workspace-context";
 import React from "react";
 import { createRoot } from "react-dom/client";
 const BridgeApp = React.lazy(() => import("../conversions/client/BridgeApp"));
@@ -16,6 +16,6 @@ const workspace = <React.Suspense fallback={<div>Loading workspace…</div>}>{do
 
 createRoot(root).render(
   <React.StrictMode>
-    {isDemoMode ? <div className="demo-root"><aside className="demo-banner" aria-label="Public demonstration"><div><strong>PUBLIC DEMO</strong><span>Fictional data · Read-only · No email or events are sent</span></div><a href="/">About OmniDock ↗</a></aside>{workspace}</div> : workspace}
+    {isDemoMode ? <div className="demo-root"><aside className="demo-banner" aria-label="Public demonstration"><div><strong>PUBLIC DEMO</strong><span>Fictional data · Read-only · No email or events are sent</span></div><a href={demoExitPath}>About OmniDock ↗</a></aside>{workspace}</div> : workspace}
   </React.StrictMode>
 );

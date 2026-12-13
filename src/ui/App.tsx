@@ -1,5 +1,5 @@
 import { WorkspaceSelect as CustomSelect, type SelectOption } from "./WorkspaceSelect";
-import { isDemoMode } from "./workspace-context";
+import { demoExitPath, isDemoMode } from "./workspace-context";
 import { lazy, Suspense } from "react";
 import { ConversionNavigation, conversionTitle, isConversionView, type ConversionView } from "../conversions/client/Navigation";
 const ConversionWorkspace = lazy(() => import("../conversions/client/Workspace"));
@@ -831,7 +831,7 @@ function AppContent() {
   }
 
   function lock() {
-    if (isDemoMode) { window.location.assign("/"); return; }
+    if (isDemoMode) { window.location.assign(demoExitPath); return; }
     void logout().catch(() => undefined);
     sessionCheckRef.current = true;
     setAuthenticated(false);
