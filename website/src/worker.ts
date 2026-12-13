@@ -600,7 +600,7 @@ ${urls
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Pick<Env, "ASSETS">): Promise<Response> {
     const url = new URL(request.url);
 
     try {

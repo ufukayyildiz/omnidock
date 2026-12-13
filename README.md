@@ -110,4 +110,6 @@ MIT licensed. Your fork, data and Cloudflare infrastructure remain yours.
 
 ## Public demo
 
+`npm run deploy:public` deploys the website and fictional demo through `wrangler.public.jsonc`. This entrypoint declares only the `ASSETS` binding. Remove any existing secrets, queue consumers and email routing rules when converting an existing private installation. Private storage remains in the Cloudflare account after detaching its bindings.
+
 `/demo` opens the real workspace without sign-in, using fictional mail, contacts, files and conversion data. All API calls are scoped to `/demo/api/`; this handler receives no D1, R2, email, queue or secret bindings. It rejects mutations, never creates a session, and does not send email or advertising events. Demo preferences use a separate browser-storage namespace. The demo lives in the same repository and Worker and has a permanent fictional-data/read-only banner.
