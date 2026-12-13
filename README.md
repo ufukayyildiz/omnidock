@@ -6,7 +6,7 @@
 
 OmniDock combines email operations, R2 file management and the conversion delivery engine previously developed as Dockzon. The application, public website and documentation live in this public repository and deploy through **one Worker**. There is one workspace, one sign-in and one build.
 
-![OmniDock email workspace with mailbox navigation and a demo thread](docs/screenshots/omnidock-mail.png)
+![OmniDock email workspace with mailbox navigation and a demo thread](website/public/assets/omnidock-mail.png)
 
 ## Features
 
@@ -21,11 +21,11 @@ OmniDock combines email operations, R2 file management and the conversion delive
 | Visit analytics | Domain filters, country, page depth, sanitized referrer, visible duration, returning visits and saved columns |
 | Workspace | Owner/admin/viewer roles, audit records, system checks, notes and responsive workstation navigation |
 
-![OmniDock conversion dashboard with source and delivery summaries](docs/screenshots/omnidock-conversions.png)
+![OmniDock conversion dashboard with source and delivery summaries](website/public/assets/omnidock-conversions.png)
 
 ## Quick start
 
-Node.js 22.12 or newer is required. Fork this repository and deploy your fork into your own Cloudflare account.
+Node.js 22.19 or newer is required. Fork this repository and deploy your fork into your own Cloudflare account.
 
 1. Create one D1 database and one R2 bucket.
 2. Create four queues: `omnidock-deliveries`, `omnidock-deliveries-dlq`, `omnidock-ingress`, `omnidock-ingress-dlq`.
