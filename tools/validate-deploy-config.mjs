@@ -1,11 +1,12 @@
 import fs from "node:fs";
-import { assertPublicDeployConfig } from "./public-deploy-config.mjs";
+import { assertPublicDeployConfig, deploymentTarget } from "./public-deploy-config.mjs";
 
 const PLACEHOLDER_D1_ID = "00000000-0000-0000-0000-000000000000";
 const PLACEHOLDER_R2_BUCKET = "omnidock-mail";
 
-const config = readJsonc(process.env.OMNIDOCK_CONFIG_PATH?.trim() || "wrangler.jsonc");
-if (config.main === "src/worker/public.ts") {
+const target = deploymentTarget();
+const config = readJsonc(target.path);
+if (!target.selfhost || config.main === "src/worker/public.ts") {
   assertPublicDeployConfig(config);
   process.exit(0);
 }

@@ -1,5 +1,5 @@
 import { demoData } from './data';
-import { eventColumnIds } from '../conversions/shared/visit';
+import { eventColumnIds } from '../conversions/shared/event-columns';
 
 const READ_ONLY = 'Public demo is read-only. No messages, events or changes are submitted.';
 function json(data: unknown, status = 200) {

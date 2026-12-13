@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { eventPageUrl } from './event-page';
+import { eventColumnIds } from './event-columns';
+export { eventColumnIds } from './event-columns';
 
 // Internal analytics context, never part of an advertising provider payload.
 export const visitSchema = z.object({
@@ -16,7 +18,6 @@ export function pageDomain(value?: string | null): string | null {
   const page = eventPageUrl(value);
   return page ? new URL(page).hostname.toLowerCase() : null;
 }
-export const eventColumnIds = ['event', 'source', 'provider', 'domain', 'page', 'country', 'depth', 'referrer', 'duration', 'returning', 'status', 'mode', 'attempts', 'received'] as const;
 export const columnPreferencesSchema = z.object({
   columns: z.array(z.enum(eventColumnIds)).min(1).max(eventColumnIds.length)
     .refine(ids => new Set(ids).size === ids.length && ids.includes('event'), 'Olay sütunu görünür kalmalı.'),

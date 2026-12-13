@@ -1,22 +1,22 @@
 import fs from "node:fs";
-import { assertPublicDeployConfig } from "./public-deploy-config.mjs";
+import { assertPublicDeployConfig, deploymentTarget } from "./public-deploy-config.mjs";
 
-const CONFIG_PATH = envValue("OMNIDOCK_CONFIG_PATH") || "wrangler.jsonc";
+const target = deploymentTarget();
+const CONFIG_PATH = target.path;
 const PLACEHOLDER_D1_ID = "00000000-0000-0000-0000-000000000000";
 const PLACEHOLDER_R2_BUCKET = "omnidock-mail";
 const RESERVED_EXTRA_R2_BINDINGS = new Set(["ASSETS", "DB", "EMAIL", "MAIL_BUCKET"]);
 
-const d1DatabaseId = envValue("OMNIDOCK_D1_DATABASE_ID");
-const d1DatabaseName = envValue("OMNIDOCK_D1_DATABASE_NAME") || "omnidock-db";
-const r2BucketName = envValue("OMNIDOCK_R2_BUCKET_NAME");
-const extraR2Buckets = parseExtraR2Buckets(envValue("OMNIDOCK_EXTRA_R2_BUCKETS"));
-
 const config = readJsonc(CONFIG_PATH);
-if (config.main === "src/worker/public.ts") {
+if (!target.selfhost || config.main === "src/worker/public.ts") {
   assertPublicDeployConfig(config);
   console.log("OmniDock public build ignores private resource environment variables.");
   process.exit(0);
 }
+const d1DatabaseId = envValue("OMNIDOCK_D1_DATABASE_ID");
+const d1DatabaseName = envValue("OMNIDOCK_D1_DATABASE_NAME") || "omnidock-db";
+const r2BucketName = envValue("OMNIDOCK_R2_BUCKET_NAME");
+const extraR2Buckets = parseExtraR2Buckets(envValue("OMNIDOCK_EXTRA_R2_BUCKETS"));
 let changed = false;
 
 if (d1DatabaseId && d1DatabaseId !== PLACEHOLDER_D1_ID) {

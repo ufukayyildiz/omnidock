@@ -105,26 +105,33 @@ const docsPages: DocPage[] = [
       <h2>Why fork first</h2>
       <p>OmniDock uses a fork-first setup because deploy settings, bindings, database IDs, bucket names, API tokens, admin passwords, and domain values belong to the operator. Keeping your own fork gives you control over Cloudflare Git deploy settings and future updates.</p>
       <div class="docs-callout"><strong>Important:</strong> Do not place real D1 IDs, R2 bucket names, API tokens, admin passwords, Gmail app passwords, or private domains in the public upstream repository.</div>
-      <h2>Install flow</h2>
+      <h2>Public website and fictional demo</h2>
+      <p>The default <code>wrangler.jsonc</code> uses only <code>ASSETS</code>. It has no D1, R2, email, queue, AI or service binding. The demo uses bundled fictional records. Do not add private resource variables or credentials for a public demo.</p>
+      <pre><code>Build command:
+npm run build
+
+Deploy command:
+npx wrangler deploy</code></pre>
+      <h2>Private workspace install flow</h2>
       <ol>
         <li>Fork <a href="https://github.com/ufukayyildiz/omnidock" rel="noreferrer">ufukayyildiz/omnidock</a> into your GitHub account.</li>
         <li>Create one Cloudflare D1 database for metadata.</li>
         <li>Create one primary R2 bucket for raw mail, attachments, and manual files.</li>
         <li>Enable Email Routing on the domain you want OmniDock to manage.</li>
         <li>Enable Email Sending for verified sender domains or addresses.</li>
-        <li>Create a Worker from Git and select your fork.</li>
+        <li>Create a Worker from Git and select your fork. Private mode must explicitly use <code>wrangler.selfhost.jsonc</code>.</li>
         <li>Set build variables that preserve D1 and R2 bindings on deploy.</li>
         <li>Set runtime variables and secrets for admin auth, primary domain, API access, and external accounts.</li>
         <li>Deploy, open the Worker URL, and complete the setup/check screen.</li>
       </ol>
-      <h2>Cloudflare Git deploy commands</h2>
-      <p>Use these settings in the Cloudflare Workers Git deploy screen:</p>
+      <h2>Private workspace Git deploy commands</h2>
+      <p>Use these commands only for an installation that should connect to your own private resources:</p>
       <pre><code>Build command:
-npm run build
+npm run build:selfhost
 
 Deploy command:
-node tools/deploy-preserving-bindings.mjs</code></pre>
-      <p>For normal Git updates, do not use bare <code>npx wrangler deploy</code>. The binding-preserving deploy command rebuilds deploy config from your build variables so D1, the primary R2 bucket, and extra R2 bindings remain attached.</p>
+node tools/deploy-preserving-bindings.mjs --selfhost</code></pre>
+      <p>The explicit <code>--selfhost</code> flag enables private resource configuration. <code>OMNIDOCK_CONFIG_PATH</code> alone cannot enable private mode. Public builds ignore legacy D1/R2 variables and never discover existing resource bindings.</p>
     `
   },
   {
@@ -134,7 +141,8 @@ node tools/deploy-preserving-bindings.mjs</code></pre>
     description:
       "Create the Cloudflare resources OmniDock needs: Workers, D1, R2, Email Routing, Email Sending, Worker secrets, runtime variables, and setup checks.",
     content: `
-      <h2>Required Cloudflare resources</h2>
+      <p>The public website and demo require only <code>ASSETS</code>. The resources below are exclusively for an explicitly selected private installation.</p>
+      <h2>Private workspace resources</h2>
       <ul>
         <li>A Cloudflare Worker connected to your fork.</li>
         <li>One D1 database bound as <code>DB</code>.</li>
@@ -157,8 +165,8 @@ node tools/deploy-preserving-bindings.mjs</code></pre>
     description:
       "Configure OmniDock build-time variables for Cloudflare Git deploys, D1 binding preservation, R2 bucket binding preservation, extra R2 buckets, and Worker script naming.",
     content: `
-      <h2>Required build variables</h2>
-      <p>Build variables are not runtime secrets. They are used during deploy so the Worker config can preserve bindings created in the Cloudflare dashboard.</p>
+      <h2>Private workspace build variables</h2>
+      <p>These variables are read only with explicit private commands: <code>npm run build:selfhost</code> and <code>node tools/deploy-preserving-bindings.mjs --selfhost</code>. The default public build ignores them, including <code>OMNIDOCK_CONFIG_PATH</code>. Build variables are not runtime secrets.</p>
       <table>
         <thead><tr><th>Name</th><th>Purpose</th></tr></thead>
         <tbody>
@@ -345,12 +353,13 @@ node tools/deploy-preserving-bindings.mjs</code></pre>
     description:
       "Keep OmniDock D1 and R2 bindings attached during Cloudflare Git deploy updates by using build variables and the deploy-preserving command instead of bare wrangler deploy.",
     content: `
-      <h2>The binding loss problem</h2>
+      <p>The default website/demo build uses only <code>ASSETS</code>. Its update commands are <code>npm run build</code> and <code>npx wrangler deploy</code>. The instructions below apply only to private workspace installations.</p>
+      <h2>Private workspace bindings</h2>
       <p>Wrangler treats deploy config as source of truth. If D1 or R2 bindings exist only in the Cloudflare dashboard and not in deploy config, a later deploy can remove them. OmniDock avoids placeholder IDs and does not commit private binding values to the public template.</p>
       <h2>Use the binding-preserving deploy command</h2>
-      <pre><code>npm run build
-node tools/deploy-preserving-bindings.mjs</code></pre>
-      <div class="docs-callout"><strong>Do not use bare deploy for normal Git updates:</strong> avoid <code>npx wrangler deploy</code> unless you know the generated config includes every D1 and R2 binding you need.</div>
+      <pre><code>npm run build:selfhost
+node tools/deploy-preserving-bindings.mjs --selfhost</code></pre>
+      <div class="docs-callout"><strong>Private workspace updates require private mode:</strong> avoid <code>npx wrangler deploy</code> unless you know the generated config includes every D1 and R2 binding you need.</div>
       <h2>Upgrade checklist</h2>
       <ol>
         <li>Pull upstream changes into your fork.</li>

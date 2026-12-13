@@ -31,41 +31,28 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "dev:worker": "wrangler dev --config wrangler.selfhost.jsonc",
+    "dev:worker": "wrangler dev",
     "build": "node tools/prepare-deploy-config.mjs && node tools/validate-deploy-config.mjs && npm run types && tsc --noEmit && vite build",
     "check": "npm run types && tsc --noEmit",
     "test:attachment-limits": "node --experimental-strip-types --test tools/attachment-limits.test.mjs",
     "test:junk-classifier": "node --experimental-strip-types --test tools/junk-classifier.test.mjs",
     "deploy": "npm run build && node tools/deploy-preserving-bindings.mjs",
     "deploy:public": "npm run deploy",
-    "deploy:with-migrations": "npm run deploy:selfhost",
     "types": "wrangler types",
     "db:migrate:local": "wrangler d1 migrations apply DB --local --config wrangler.selfhost.jsonc",
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote --config wrangler.selfhost.jsonc",
     "test": "node --experimental-strip-types --test tools/*.test.mjs && npm run test:conversions",
     "test:conversions": "node --import tsx --test tests/conversions/*.test.ts",
     "dev:public": "wrangler dev",
-    "deploy:selfhost": "OMNIDOCK_CONFIG_PATH=wrangler.selfhost.jsonc npm run deploy"
+    "deploy:selfhost": "npm run build:selfhost && node tools/deploy-preserving-bindings.mjs --selfhost",
+    "build:selfhost": "node tools/prepare-deploy-config.mjs --selfhost && node tools/validate-deploy-config.mjs --selfhost && npm run check && vite build",
+    "dev:selfhost": "wrangler dev --config wrangler.selfhost.jsonc"
   },
   "cloudflare": {
-    "label": "OmniDock",
+    "label": "OmniDock public site and demo",
     "products": [
-      "Workers",
-      "D1",
-      "R2",
-      "Workers AI"
-    ],
-    "bindings": {
-      "DB": {
-        "description": "Required D1 database. Keep the generated `database_id` in installed copies so updates reuse the same database."
-      },
-      "MAIL_BUCKET": {
-        "description": "Required R2 bucket for raw messages and attachments. Keep the generated bucket name in installed copies so updates reuse the same bucket."
-      },
-      "AI": {
-        "description": "Workers AI binding used by Index Engine for document-to-markdown and OCR-style text extraction."
-      }
-    }
+      "Workers"
+    ]
   },
   "dependencies": {
     "@vitejs/plugin-react": "6.3.0",

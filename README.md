@@ -48,9 +48,9 @@ npm ci
 npm run deploy:selfhost
 ```
 
-Public builds use `npm run build` and `npx wrangler deploy`. For private installations only, set `OMNIDOCK_CONFIG_PATH=wrangler.selfhost.jsonc` for both the build and deploy commands. The private deploy script applies D1 migrations and preserves the explicitly selected installation's resource bindings. Public builds ignore legacy D1/R2 environment variables and never query existing Worker settings.
+Public builds use `npm run build` and `npx wrangler deploy`. For private installations only, use build command `npm run build:selfhost` and deploy command `node tools/deploy-preserving-bindings.mjs --selfhost`. Private mode requires the explicit `--selfhost` flag; `OMNIDOCK_CONFIG_PATH` alone cannot select it. The private deploy script applies D1 migrations and preserves the explicitly selected installation's resource bindings. Public builds ignore `OMNIDOCK_CONFIG_PATH`, legacy D1/R2 environment variables and Worker-name overrides, and never query existing Worker resource bindings.
 
-`DB`, `MAIL_BUCKET`, `EMAIL`, `ASSETS` and `DELIVERY_QUEUE` are the runtime bindings. Additional R2 buckets and Workers AI are supported. The public template contains no account IDs, database IDs, private bucket names, private hostnames or production credentials.
+The default public runtime has only `ASSETS`. Private workspaces use `DB`, `MAIL_BUCKET`, `EMAIL`, `ASSETS` and `DELIVERY_QUEUE`. Additional R2 buckets and Workers AI are supported. The public template contains no account IDs, database IDs, private bucket names, private hostnames or production credentials.
 
 ## One Worker, including the website
 
@@ -93,7 +93,7 @@ Use `npm run dev:public` for the public website/demo. For private development, u
 
 ```sh
 npm run db:migrate:local
-npm run dev:worker
+npm run dev:selfhost
 # A second terminal can run the Vite client:
 npm run dev
 ```
