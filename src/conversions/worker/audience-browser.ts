@@ -18,7 +18,7 @@ export function audienceScript(origin: string, pixelId: string) {
   const visits = (${visitTrackerFactory})(allowed, (path, visit) => {
     void send({ kind: 'visit', path, visit, consent: true, event_name: 'PageView', event_id: visit.page_id, event_time: Math.floor(Date.now()/1000), ...identifiers() });
   });
-  let initialized = false, lastPath = '', visitor = '', panel, preference;
+  let lastPath = '', visitor = '', panel, preference;
   function identifiers() {
     visitor = read('dz_meta_visitor');
     if (!/^[a-f0-9-]{36}$/.test(visitor)) { visitor = uuid(); write('dz_meta_visitor', visitor); }
@@ -33,22 +33,6 @@ export function audienceScript(origin: string, pixelId: string) {
     }
     return { visitor, fbp, fbc: read('_fbc') || undefined };
   }
-  function initPixel() {
-    if (initialized) return;
-    if (!window.fbq) {
-      const f = function() { f.callMethod ? f.callMethod.apply(f, arguments) : f.queue.push(arguments); };
-      window.fbq = f; window._fbq = f; f.push = f; f.loaded = true; f.version = '2.0'; f.queue = [];
-    }
-    // Disable automatic SPA PageViews; this collector owns the paired event ID.
-    window.fbq.disablePushState = true;
-    window.fbq('set', 'autoConfig', false, pixel);
-    window.fbq('init', pixel, { external_id: location.hostname.replace(/^www\./, '') + ':' + visitor });
-    if (!document.querySelector('script[src*="connect.facebook.net"][src*="fbevents.js"]')) {
-      const script = document.createElement('script'); script.async = true;
-      script.src = 'https://connect.facebook.net/en_US/fbevents.js'; document.head.append(script);
-    }
-    initialized = true;
-  }
   async function send(body, attempt = 0) {
     if (!allowed()) return;
     try {
@@ -61,10 +45,10 @@ export function audienceScript(origin: string, pixelId: string) {
     if (!publicPage() || !allowed()) { visits.stop(); return; }
     const path = location.pathname;
     if (lastPath === path) return;
-    const ids = identifiers(); initPixel(); lastPath = path;
+    const ids = identifiers(); lastPath = path;
     const body = {event_id:uuid(), event_name:'PageView', event_time:Math.floor(Date.now()/1000), path, consent:true, ...ids};
     body.visit = visits.start(body.event_id, path);
-    window.fbq('trackSingle', pixel, 'PageView', {}, {eventID:body.event_id});
+    try { if (typeof window.zaraz?.track === 'function') void Promise.resolve(window.zaraz.track('omnidock_meta_event', {event_name:'PageView', pixel_id:pixel, event_id:body.event_id})).catch(() => {}); } catch { /* The measurement service must not interrupt the site. */ }
     void send(body);
   }
   function start() {
